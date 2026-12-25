@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Labo, Ça gribouille !</title>
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<style>
+  body { margin: 0; height: 100vh; display: grid; grid-template-columns: 1fr auto; background: #1b1a22; color: #fff; font: 15px/1.4 system-ui, sans-serif; }
+  iframe { border: 0; background: #0C6A5B; } #cadre { position: relative; overflow: hidden; min-width: 0; } #grand { position: absolute; left: 0; top: 50%; width: 1280px; height: 720px; transform-origin: 0 50%; }
+  aside { width: 400px; display: flex; flex-direction: column; min-height: 0; } nav { display: flex; gap: 6px; padding: 8px; flex-wrap: wrap; align-items: center; }
+  button { font: inherit; padding: 6px 10px; border: 0; border-radius: 6px; background: #3a3748; color: #fff; cursor: pointer; } button[aria-pressed=true] { background: #FFC31F; color: #24222E; } button:focus-visible { outline: 2px solid #fff; }
+  #gsm { flex: 1; display: grid; min-height: 0; } #gsm iframe { grid-area: 1/1; width: 390px; height: 100%; max-height: 844px; margin: auto; border-radius: 18px; } #gsm iframe[hidden] { display: none; } p { margin: 0; padding: 0 10px 8px; opacity: .8; }
+</style>
+</head>
+<body>
+<div id="cadre"><iframe id="grand" title="Grand écran" src="index.html?reseau=local&auto" allow="autoplay; fullscreen"></iframe></div>
+<aside><nav id="onglets"></nav><p>Banc d’essai : ouvre des GSM, ajoute des robots, puis lance la partie. Tout reste dans ce navigateur.</p><div id="gsm"></div></aside>
+<script type="module">
+  // Tout le jeu dans une seule fenêtre, pour l'essayer sans GSM.
+  const code = () => document.getElementById('grand').contentWindow.jeu?.partie?.e.code;
+  const cadre = document.getElementById('cadre'), grand = document.getElementById('grand'), caler = () => { grand.style.transform = `translateY(-50%) scale(${cadre.clientWidth / 1280})`; }; caler(); addEventListener('resize', caler);
+  const nav = document.getElementById('onglets'), zone = document.getElementById('gsm'); let n = 0, r = 0;
+  const attente = setInterval(() => { if (code()) { clearInterval(attente); ouvrir(); } }, 200);
+  function ouvrir() {
+    const i = ++n, f = document.createElement('iframe'); f.title = 'GSM ' + i; f.src = `joueur.html?reseau=local&moi=${i}#${code()}`; zone.append(f);
+    const b = document.createElement('button'); b.textContent = 'GSM ' + i; b.onclick = () => montrer(f, b); nav.insertBefore(b, plus); montrer(f, b);
+  }
+  function montrer(f, b) { for (const x of zone.children) x.hidden = x !== f; for (const x of nav.children) x.setAttribute('aria-pressed', String(x === b)); }
+  const plus = document.createElement('button'); plus.textContent = '+ GSM'; plus.onclick = ouvrir; nav.append(plus);
+  const rob = document.createElement('button'); rob.textContent = '+ robot'; rob.onclick = async () => { const { Robot } = await document.getElementById('grand').contentWindow.eval("import('./js/robots.js')"); new Robot(code(), r++); }; nav.append(rob);
+</script>
+</body>
+</html>

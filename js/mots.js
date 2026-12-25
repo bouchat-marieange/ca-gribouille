@@ -1,0 +1,148 @@
+// Banque de mots. Pour ajouter un mot : l'écrire dans la bonne liste.
+// f = facile, m = moyen, d = difficile (à dessiner, pas à connaître).
+// Pour ajouter un thème : copier un bloc entier et changer id, nom et icone.
+
+export const THEMES = [
+  {
+    id: 'metier', nom: 'Métier', icone: 'mallette',
+    f: ['Pompier', 'Boulangère', 'Médecin', 'Coiffeuse', 'Policière', 'Facteur', 'Jardinier', 'Peintre', 'Dentiste', 'Cuisinier', 'Fermière', 'Pêcheur', 'Clown', 'Astronaute', 'Maçon', 'Serveuse', 'Vétérinaire', 'Photographe'],
+    m: ['Plombier', 'Éboueuse', 'Sage-femme', 'Juge', 'Magicien', 'Journaliste', 'Pilote de ligne', 'Architecte', 'Apicultrice', 'Bibliothécaire', 'Électricien', 'Chauffeur de bus', 'Éducatrice', 'Infirmier de nuit', 'Sauveteur en mer', 'DJ', 'Kinésithérapeute', 'Fleuriste'],
+    d: ['Assistante sociale', 'Community manager', 'Notaire', 'Data scientist', 'Commissaire-priseur', 'Ventriloque', 'Doubleur de films', 'Sommelière', 'Ingénieure du son', 'Agent secret', 'Traductrice', 'Testeur de matelas', 'Influenceuse', 'Égoutier', 'Cascadeur', 'Psychologue', 'Taxidermiste', 'Nez en parfumerie'],
+  },
+  {
+    id: 'chanteur', nom: 'Chanteur ou chanteuse', icone: 'micro',
+    f: ['Michael Jackson', 'Elvis Presley', 'Stromae', 'Madonna', 'Beyoncé', 'Lady Gaga', 'Johnny Hallyday', 'Bob Marley', 'Freddie Mercury', 'Billie Eilish', 'Ed Sheeran', 'Shakira', 'Daft Punk', 'Édith Piaf', 'Rihanna', 'Elton John'],
+    m: ['Angèle', 'Aya Nakamura', 'Taylor Swift', 'David Bowie', 'Céline Dion', 'Jacques Brel', 'Dua Lipa', 'Bruno Mars', 'Mylène Farmer', 'Ariana Grande', 'Kendji Girac', 'Jul', 'Harry Styles', 'Amy Winehouse', 'Prince', 'Eminem'],
+    d: ['Serge Gainsbourg', 'Damso', 'Adele', 'Orelsan', 'Rosalía', 'Zaz', 'Björk', 'Nina Simone', 'Arno', 'Clara Luciani', 'The Weeknd', 'Barbara', 'Kurt Cobain', 'Santa', 'Pierre de Maere', 'Bad Bunny'],
+  },
+  {
+    id: 'acteur', nom: 'Acteur ou actrice', icone: 'clap',
+    f: ['Charlie Chaplin', 'Marilyn Monroe', 'Leonardo DiCaprio', 'Johnny Depp', 'Jackie Chan', 'Dwayne Johnson', 'Arnold Schwarzenegger', 'Daniel Radcliffe', 'Louis de Funès', 'Jean-Claude Van Damme', 'Will Smith', 'Emma Watson', 'Tom Holland', 'Rowan Atkinson', 'Sylvester Stallone', 'Zendaya'],
+    m: ['Omar Sy', 'Brad Pitt', 'Angelina Jolie', 'Jean Dujardin', 'Scarlett Johansson', 'Morgan Freeman', 'Margot Robbie', 'Keanu Reeves', 'Audrey Tautou', 'Jim Carrey', 'Benoît Poelvoorde', 'Robert Downey Jr.', 'Timothée Chalamet', 'Jenna Ortega', 'Julia Roberts', 'Pedro Pascal'],
+    d: ['Virginie Efira', 'Matthias Schoenaerts', 'Cate Blanchett', 'Marion Cotillard', 'Al Pacino', 'Meryl Streep', 'Cécile de France', 'Adèle Exarchopoulos', 'François Damiens', 'Samuel L. Jackson', 'Natalie Portman', 'Isabelle Huppert', 'Cillian Murphy', 'Florence Foresti', 'Anthony Hopkins', 'Émilie Dequenne'],
+  },
+  {
+    id: 'science', nom: 'Scientifique', icone: 'fiole',
+    f: ['Albert Einstein', 'Isaac Newton', 'Marie Curie', 'Galilée', 'Thomas Edison', 'Léonard de Vinci', 'Archimède', 'Charles Darwin', 'Louis Pasteur', 'Nikola Tesla', 'Stephen Hawking', 'Pythagore', 'Thomas Pesquet', 'Benjamin Franklin', 'Graham Bell', 'Les frères Montgolfier', 'Samuel Morse'],
+    m: ['Copernic', 'Georges Lemaître', 'Alan Turing', 'Sigmund Freud', 'Ada Lovelace', 'Jane Goodall', 'Alexander Fleming', 'Blaise Pascal', 'Adolphe Sax', 'Hippocrate', 'Thalès', 'Dian Fossey', 'Louis Braille', 'Rosalind Franklin', 'Ivan Pavlov', 'Alfred Nobel'],
+    d: ['Gérard Mercator', 'André Vésale', 'Hypatie d’Alexandrie', 'Erwin Schrödinger', 'Dmitri Mendeleïev', 'Niels Bohr', 'Gregor Mendel', 'Katherine Johnson', 'Max Planck', 'Ernest Solvay', 'Claude Shannon', 'Carl von Linné', 'Emmanuelle Charpentier', 'Robert Oppenheimer', 'Zénobe Gramme', 'Rachel Carson'],
+  },
+  {
+    id: 'sport', nom: 'Sportif ou sportive', icone: 'medaille',
+    f: ['Lionel Messi', 'Cristiano Ronaldo', 'Kylian Mbappé', 'Usain Bolt', 'Michael Jordan', 'Zinédine Zidane', 'Rafael Nadal', 'Serena Williams', 'Eddy Merckx', 'Eden Hazard', 'Teddy Riner', 'Mohamed Ali', 'Tony Hawk', 'Michael Phelps', 'Roger Federer', 'LeBron James'],
+    m: ['Nafissatou Thiam', 'Romelu Lukaku', 'Kevin De Bruyne', 'Justine Henin', 'Thibaut Courtois', 'Léon Marchand', 'Lewis Hamilton', 'Simone Biles', 'Antoine Dupont', 'Remco Evenepoel', 'Stephen Curry', 'Tiger Woods', 'Jacky Ickx', 'Victor Wembanyama', 'Wout van Aert', 'Max Verstappen'],
+    d: ['Kim Clijsters', 'Nina Derwael', 'Novak Djokovic', 'Megan Rapinoe', 'Emma Meesseman', 'Björn Borg', 'Marie-José Pérec', 'Carl Lewis', 'Philippe Gilbert', 'Garry Kasparov', 'Naomi Osaka', 'Tony Parker', 'Nadia Comăneci', 'Bashir Abdi', 'Sébastien Loeb', 'Tessa Wullaert'],
+  },
+  {
+    id: 'marque', nom: 'Mascotte de marque', icone: 'etiquette',
+    f: ['Le Bonhomme Michelin', 'Ronald McDonald', 'Monsieur Propre', 'Les M&M’s', 'Le lapin Duracell', 'Le lapin Nesquik', 'Tony le tigre de Frosties', 'Super Mario', 'Le Géant Vert', 'La Vache qui rit', 'La chouette Duolingo', 'Sonic', 'Le robot Android', 'Monsieur Pringles', 'La vache Milka', 'L’ours d’or Haribo'],
+    m: ['Le colonel de KFC', 'Le crocodile Lacoste', 'Captain Iglo', 'Chester de Cheetos', 'La sirène Starbucks', 'Coco le singe de Coco Pops', 'L’ours Cajoline', 'Mamie Nova', 'Le bébé Cadum', 'Crazy Frog', 'Geoffrey la girafe de Toys’R’Us', 'Le taureau Red Bull', 'L’éléphant Côte d’Or', 'Le coq des Corn Flakes', 'Le chat Félix', 'Le petit écolier de LU'],
+    d: ['Clippy le trombone de Microsoft', 'Fido Dido de 7UP', 'Groquik', 'Tux le manchot de Linux', 'Octocat de GitHub', 'Snoo de Reddit', 'Kool-Aid Man', 'Le toucan des Froot Loops', 'La Laitière', 'Pépito', 'Malabar', 'Cerise de Groupama', 'Prosper le roi du pain d’épices', 'Justin Bridou', 'Le père Dodu', 'Les Lapins Crétins'],
+  },
+  {
+    id: 'perso_film', nom: 'Personnage de film', icone: 'bobine',
+    f: ['Dark Vador', 'Harry Potter', 'Spider-Man', 'Batman', 'Indiana Jones', 'King Kong', 'E.T.', 'Jack Sparrow', 'James Bond', 'Superman', 'Yoda', 'Chewbacca', 'Godzilla', 'Terminator', 'Barbie', 'Wonder Woman'],
+    m: ['Gollum', 'Forrest Gump', 'Edward aux mains d’argent', 'Rocky Balboa', 'Hermione Granger', 'Neo dans Matrix', 'Willy Wonka', 'Katniss Everdeen', 'Le Joker', 'Iron Man', 'Mary Poppins', 'Beetlejuice', 'R2-D2', 'Mercredi Addams', 'Freddy Krueger', 'Chucky', 'Dobby'],
+    d: ['Amélie Poulain', 'Vito Corleone', 'Hannibal Lecter', 'Tyler Durden', 'Furiosa', 'Jacquouille la Fripouille', 'Marty McFly', 'Norman Bates', 'Dolores Ombrage', 'OSS 117', 'Léon le tueur', 'Numérobis', 'Le Dude', 'Wilson le ballon', 'Elle Woods', 'Neytiri'],
+  },
+  {
+    id: 'perso_livre', nom: 'Personnage de livre ou de BD', icone: 'livre',
+    f: ['Le Petit Prince', 'Pinocchio', 'Le Petit Chaperon rouge', 'Dracula', 'Sherlock Holmes', 'Alice au pays des merveilles', 'Robin des Bois', 'Peter Pan', 'Cendrillon', 'Tintin', 'Astérix', 'Zorro', 'Boucle d’or', 'Le Chat botté', 'Frankenstein', 'Le Petit Poucet', 'Lucky Luke'],
+    m: ['Quasimodo', 'Le capitaine Nemo', 'Robinson Crusoé', 'Don Quichotte', 'D’Artagnan', 'Bilbo le Hobbit', 'Cosette', 'Arsène Lupin', 'Mowgli', 'Moby Dick', 'Matilda', 'Le capitaine Haddock', 'Tom Sawyer', 'Gaston Lagaffe', 'Le Chapelier fou', 'Phileas Fogg', 'Martine'],
+    d: ['Hercule Poirot', 'Jean Valjean', 'Emma Bovary', 'Dorian Gray', 'Cyrano de Bergerac', 'Le commissaire Maigret', 'Docteur Jekyll et Mister Hyde', 'Gregor Samsa', 'Big Brother', 'Till l’Espiègle', 'Gargantua', 'Lady Macbeth', 'Esméralda', 'Nils Holgersson', 'Daenerys Targaryen', 'Bob Morane'],
+  },
+  {
+    id: 'anime', nom: 'Personnage d’animé ou d’animation', icone: 'etincelle',
+    f: ['Pikachu', 'Bob l’éponge', 'Shrek', 'Nemo', 'Elsa', 'Simba', 'Totoro', 'Son Goku', 'Naruto', 'Mickey', 'Les Minions', 'Homer Simpson', 'Olaf', 'Le Marsupilami', 'Les Schtroumpfs', 'Woody', 'Stitch', 'Luffy'],
+    m: ['Rémy de Ratatouille', 'Buzz l’Éclair', 'WALL-E', 'Vaiana', 'Mulan', 'Raiponce', 'Krokmou', 'Po le panda', 'Sailor Moon', 'Doraemon', 'Scooby-Doo', 'Kirikou', 'Hello Kitty', 'Maléfique', 'Cruella', 'Le Sans-Visage', 'Bob Razowski'],
+    d: ['Levi Ackerman', 'Light Yagami', 'Princesse Mononoké', 'Anxiété de Vice-Versa', 'Nezuko', 'Kiki la petite sorcière', 'Megamind', 'Chihiro', 'Edward Elric', 'Miles Morales', 'Ernest et Célestine', 'Gojo Satoru', 'Sid le paresseux', 'Ponyo', 'Saitama', 'Gru'],
+  },
+  {
+    id: 'film', nom: 'Titre de film', icone: 'ticket',
+    f: ['Titanic', 'Le Roi lion', 'Star Wars', 'Jurassic Park', 'Les Dents de la mer', 'La Reine des neiges', 'SOS Fantômes', 'Cars', 'Le Livre de la jungle', 'Avatar', 'Les Aristochats', 'Ratatouille', 'Ça', 'Maman, j’ai raté l’avion', 'Les 101 Dalmatiens', 'La Belle et la Bête'],
+    m: ['Matrix', 'Gladiator', 'Retour vers le futur', 'Le Dîner de cons', 'Bienvenue chez les Ch’tis', 'Le Seigneur des anneaux', 'Charlie et la Chocolaterie', 'Le Silence des agneaux', 'La La Land', 'Pirates des Caraïbes', 'Alien', 'La Planète des singes', 'Mission impossible', 'Top Gun', 'Mission Cléopâtre', 'Le Cinquième Élément'],
+    d: ['Inception', 'Intouchables', 'Pulp Fiction', 'Orange mécanique', 'Dikkenek', 'Parasite', 'Interstellar', 'Le Cercle des poètes disparus', 'C’est arrivé près de chez vous', 'Fight Club', 'Un jour sans fin', 'La vie est belle', 'Les Choristes', 'Toto le héros', 'Shining', 'The Truman Show'],
+  },
+  {
+    id: 'mythe', nom: 'Personnage mythique', icone: 'trident',
+    f: ['Licorne', 'Dragon', 'Sirène', 'Vampire', 'Père Noël', 'Loup-garou', 'Zeus', 'Cupidon', 'Fantôme', 'Zombie', 'Méduse', 'Poséidon', 'Génie de la lampe', 'Cyclope', 'La petite souris', 'Le monstre du Loch Ness', 'Yéti', 'Momie'],
+    m: ['Minotaure', 'Centaure', 'Phénix', 'Thor', 'Pégase', 'Hercule', 'Sphinx', 'Anubis', 'Cerbère', 'Bigfoot', 'Kraken', 'Hadès', 'Le cheval de Troie', 'Icare', 'Aphrodite', 'Le roi Arthur', 'Merlin l’enchanteur'],
+    d: ['Sisyphe', 'Narcisse', 'Le fil d’Ariane', 'Chimère', 'Athéna', 'Loki', 'Quetzalcóatl', 'La boîte de Pandore', 'Baba Yaga', 'Le talon d’Achille', 'Prométhée', 'Les nutons', 'Œdipe', 'Orphée et Eurydice', 'Golem', 'Le cheval Bayard', 'Kitsune'],
+  },
+  {
+    id: 'genz', nom: 'Référence Gen Z', icone: 'gsm',
+    f: ['Selfie', 'Skibidi toilet', 'Perdre un AirPod', 'Crop top', 'Bubble tea', 'Air fryer', 'Trottinette électrique', 'Ring light', 'Swiper à gauche', 'Labubu', 'Crocs', 'La gourde Stanley', 'Chocolat de Dubaï', 'Story Instagram', 'Danse TikTok', 'Fatbike'],
+    m: ['Ghoster quelqu’un', 'Red flag', 'Crush', 'Avoir le seum', 'Six-seven', 'Glow up', 'POV', 'Doomscrolling', 'Skincare routine', 'Unboxing', 'Date Tinder', 'Stalker son ex', 'BeReal', 'GOAT', 'Photo dump', 'Binge-watcher une série'],
+    d: ['Rizz', 'Delulu', 'Slay', 'NPC', 'Aura farming', 'Brainrot', 'Cringe', 'Bed rotting', 'Situationship', 'Boomer', 'No cap', 'Être matrixé', 'Quoicoubeh', 'Touch grass', 'Avoir le ick', 'FOMO', 'Main character'],
+  },
+  {
+    id: 'meme', nom: 'Mème', icone: 'rire',
+    f: ['Nyan Cat', 'Grumpy Cat', 'Doge', 'Trollface', 'Le chien « This is fine »', 'Among Us', 'La banane scotchée au mur', 'Le chat qui pleure', 'Le bébé qui danse', 'Le requin Ikea', 'Le capybara tranquille', 'Keyboard Cat', 'Le Dab', 'Ice Bucket Challenge', 'Bongo Cat'],
+    m: ['Stonks', 'Le copain distrait', 'Drake oui, Drake non', 'La femme qui crie sur le chat', 'Harlem Shake', 'Gangnam Style', 'Success Kid', 'Rickroll', 'Les deux boutons', 'Salt Bae', 'La robe bleue ou dorée', 'Bernie Sanders et ses moufles', 'Mannequin Challenge', 'Dramatic Chipmunk', 'Coffin Dance'],
+    d: ['Hide the Pain Harold', 'Disaster Girl', 'DiCaprio qui lève son verre', 'Bad Luck Brian', 'On n’entre pas si facilement en Mordor', 'Roll Safe', 'Philosoraptor', 'Kermit qui boit son thé', 'Sad Keanu', 'Spider-Man qui pointe Spider-Man', 'La dame aux équations', 'First World Problems', 'Le side-eye de Chloé', 'Is this a pigeon?', 'Expanding Brain'],
+  },
+  {
+    id: 'animal', nom: 'Animal', icone: 'patte',
+    f: ['Éléphant', 'Girafe', 'Chat', 'Serpent', 'Escargot', 'Papillon', 'Requin', 'Cochon', 'Tortue', 'Lapin', 'Pingouin', 'Araignée', 'Baleine', 'Coq', 'Pieuvre', 'Crocodile', 'Zèbre', 'Hérisson'],
+    m: ['Paresseux', 'Flamant rose', 'Kangourou', 'Caméléon', 'Hippocampe', 'Castor', 'Chauve-souris', 'Raton laveur', 'Homard', 'Koala', 'Autruche', 'Mouton', 'Paon', 'Hippopotame', 'Moustique', 'Taupe', 'Dromadaire', 'Pigeon voyageur'],
+    d: ['Ornithorynque', 'Axolotl', 'Suricate', 'Pangolin', 'Narval', 'Tatou', 'Mante religieuse', 'Capybara', 'Blobfish', 'Bousier', 'Fennec', 'Lamantin', 'Okapi', 'Phasme', 'Loutre', 'Diable de Tasmanie', 'Tardigrade', 'Poisson-clown'],
+  },
+  {
+    id: 'chanson_fr', nom: 'Chanson en français', icone: 'note',
+    f: ['Au clair de la lune', 'Alouette, gentille alouette', 'Petit Papa Noël', 'Sur le pont d’Avignon', 'Une souris verte', 'Libérée, délivrée', 'Papaoutai', 'Les Champs-Élysées', 'Allumer le feu', 'Alors on danse', 'La danse des canards', 'Il était un petit navire', 'Le lion est mort ce soir', 'Savez-vous planter les choux', 'Meunier, tu dors', 'Les Sardines'],
+    m: ['Ne me quitte pas', 'Balance ton quoi', 'Formidable', 'Djadja', 'La Vie en rose', 'Voyage, voyage', 'Les Lacs du Connemara', 'Joe le taxi', 'J’ai demandé à la lune', 'La Grenade', 'Désenchantée', 'Marcia Baila', 'Le Plat Pays', 'Bruxelles je t’aime', 'Femme libérée', 'Le Sud', 'Dernière danse'],
+    d: ['Les Démons de minuit', 'L’Aventurier', 'Foule sentimentale', 'Tout oublier', 'L’enfer', 'Non, je ne regrette rien', 'Basique', 'Avec le temps', 'Comme d’habitude', 'Il est cinq heures, Paris s’éveille', 'Mistral gagnant', 'Ça plane pour moi', 'Nuit de folie', 'Pour que tu m’aimes encore', 'La Bohème', 'Place des grands hommes'],
+  },
+  {
+    id: 'chanson_en', nom: 'Chanson en anglais', icone: 'casque',
+    f: ['Yellow Submarine', 'Umbrella', 'Thriller', 'Barbie Girl', 'Baby Shark', 'Eye of the Tiger', 'Jingle Bells', 'Happy', 'Firework', 'Flowers', 'Who Let the Dogs Out', 'Singin’ in the Rain', 'Rocket Man', 'Dynamite', 'Ice Ice Baby', 'Diamonds'],
+    m: ['Wrecking Ball', 'Rolling in the Deep', 'Imagine', 'Billie Jean', 'Hotel California', 'Highway to Hell', 'Stairway to Heaven', 'Wannabe', 'Purple Rain', 'I Will Survive', 'Poker Face', 'We Are the Champions', 'Walking on Sunshine', 'Espresso', 'Another Brick in the Wall', 'Bad Guy'],
+    d: ['Bohemian Rhapsody', 'Sweet Dreams', 'Wonderwall', 'Somebody That I Used to Know', 'Viva la Vida', 'Blinding Lights', 'Don’t Stop Me Now', 'Levitating', 'Anti-Hero', 'Losing My Religion', 'Creep', 'As It Was', 'Under Pressure', 'Take On Me', 'Let It Be', 'Seven Nation Army'],
+  },
+  {
+    id: 'expression', nom: 'Expression', icone: 'bulle',
+    f: ['Il pleut des cordes', 'Avoir un chat dans la gorge', 'Donner sa langue au chat', 'Avoir la tête dans les nuages', 'Poser un lapin', 'Avoir un cœur en or', 'Marcher sur des œufs', 'Avoir les yeux plus gros que le ventre', 'Être au bout du rouleau', 'Tomber dans les pommes', 'Avoir une araignée au plafond', 'Avoir des fourmis dans les jambes'],
+    m: ['Mettre la main à la pâte', 'Chercher la petite bête', 'Avoir le bras long', 'Mettre les pieds dans le plat', 'Couper les cheveux en quatre', 'Avoir un poil dans la main', 'Manger sur le pouce', 'Raconter des salades', 'La cerise sur le gâteau', 'Passer du coq à l’âne', 'Prendre le taureau par les cornes', 'Faire la grasse matinée'],
+    d: ['Quand les poules auront des dents', 'Chercher midi à quatorze heures', 'Noyer le poisson', 'Tourner autour du pot', 'Avoir l’esprit d’escalier', 'Vendre la mèche', 'Être tiré à quatre épingles', 'Pédaler dans la choucroute', 'Ménager la chèvre et le chou', 'Avoir d’autres chats à fouetter', 'Être soupe au lait', 'Faire d’une pierre deux coups'],
+  },
+  {
+    id: 'belge', nom: 'Belgitude', icone: 'frites',
+    f: ['Un cornet de frites', 'Manneken-Pis', 'L’Atomium', 'Une gaufre', 'Des moules-frites', 'Le lion de Waterloo', 'Un parapluie en juillet', 'Une praline', 'La mer du Nord', 'La Grand-Place', 'Un spéculoos', 'Saint-Nicolas'],
+    m: ['Une baraque à frites', 'Il drache', 'Un cuistax', 'Les Gilles de Binche', 'Un cramique', 'Le Doudou de Mons', 'Un filet américain', 'Le tram 81', 'Un chicon au gratin', 'Les Diables rouges', 'Un waterzooi', 'Le carnaval de Malmedy'],
+    d: ['Avoir un œuf à peler', 'Un tableau de Magritte', 'Le surréalisme', 'Une formation de gouvernement', 'Zinneke Parade', 'Un kot étudiant', 'Le compromis à la belge', 'Une guindaille', 'Des carabistouilles', 'Il fait cru', 'Tomber de son sus', 'Une couque de Dinant'],
+  },
+];
+
+// Sujets absurdes pour le défi « Concours d'art »
+export const SUJETS_ABSURDES = [
+  'Un canard PDG en retard à sa réunion',
+  'Une frite qui tombe amoureuse d’une moule',
+  'Un dinosaure chez le dentiste',
+  'Une licorne coincée dans le tram',
+  'Un fantôme qui a peur du noir',
+  'Un pigeon qui passe un entretien d’embauche',
+  'Une girafe qui fait du limbo',
+  'Un vampire à la plage',
+  'Une grand-mère championne de breakdance',
+  'Un cactus qui veut des câlins',
+  'Un requin végétarien au restaurant',
+  'Un extraterrestre qui découvre le fromage',
+  'Un escargot en excès de vitesse',
+  'Le Père Noël en juillet',
+  'Un robot qui rate une omelette',
+  'Un chat qui donne cours à des souris',
+  'Une vache qui saute en parachute',
+  'Un pirate qui a le mal de mer',
+  'Un mouton chez le coiffeur',
+  'Une pieuvre qui joue de la batterie',
+  'Un ninja très mal caché',
+  'Un crocodile avec un appareil dentaire',
+  'Une chaussette qui cherche l’amour',
+  'Un ours polaire dans un sauna',
+  'Un avocat (le fruit) qui plaide au tribunal',
+  'Une momie en rupture de papier toilette',
+  'Un pingouin qui vend des glaces dans le désert',
+  'Une sorcière en panne de balai',
+  'Un toaster qui veut dominer le monde',
+  'Un hamster haltérophile',
+];

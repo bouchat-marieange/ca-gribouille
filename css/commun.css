@@ -1,0 +1,106 @@
+/* Une table d'atelier : tapis de découpe, papier, gouache, crayon jaune, gomme rose. */
+@font-face { font-family: 'Bagel'; src: url('https://cdn.jsdelivr.net/npm/@fontsource/bagel-fat-one@6.0.0/files/bagel-fat-one-latin-400-normal.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Bricolage'; src: url('https://cdn.jsdelivr.net/npm/@fontsource-variable/bricolage-grotesque@6.0.0/files/bricolage-grotesque-latin-standard-normal.woff2') format('woff2'); font-weight: 200 800; font-stretch: 75% 100%; font-display: swap; }
+:root {
+  --tapis: #0C6A5B; --tapis-fonce: #084C42; --tapis-ligne: #2F8F7E;
+  --mine: #24222E; --papier: #FDFDFF; --papier-2: #ECF0FB; --seyes: #B9C4F2; --marge: #FF8FA3;
+  --crayon: #FFC31F; --crayon-f: #C98A00; --gomme: #FF7DA8; --gomme-f: #C94473; --bleu: #2F3FD0; --bleu-f: #1D2894; --rouge: #E8212E; --rouge-f: #97101A;
+  --titre: 'Bagel', 'Arial Rounded MT Bold', system-ui, sans-serif; --texte: 'Bricolage', 'Segoe UI', system-ui, sans-serif;
+  --rebond: linear(0, .32 8%, .92 20%, 1.17 29%, 1.2 34%, 1.1 44%, .97 56%, .955 63%, 1.005 77%, 1.012 84%, 1);
+  --rebond-doux: cubic-bezier(.3, 1.5, .5, 1);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--tapis); color: var(--mine); font: 500 1rem/1.45 var(--texte); overflow: hidden; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p { margin: 0; }
+h1, h2 { font-family: var(--titre); font-weight: 400; line-height: 1.02; letter-spacing: -.005em; text-wrap: balance; }
+h3 { font-size: 1em; font-weight: 750; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; padding: 0; }
+small { font-size: .82em; font-weight: 450; opacity: .82; }
+[hidden] { display: none !important; }
+:focus-visible { outline: .2rem solid var(--bleu); outline-offset: .2rem; border-radius: .3rem; }
+.sombre :focus-visible { outline-color: #fff; }
+.ico { width: 1.25em; height: 1.25em; display: block; }
+.i { display: inline-grid; place-items: center; flex: none; }
+.cache-visuel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* Boutons : des blocs laqués qui s'écrasent sous le doigt */
+.btn { --f: var(--crayon); --o: var(--crayon-f); --e: var(--mine); position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .5em; padding: .62em 1.1em .7em; color: var(--e); background: var(--f); border-radius: .55em; box-shadow: 0 .3em 0 var(--o); font: 400 1.15em/1.1 var(--titre); transition: transform .45s var(--rebond), box-shadow .45s var(--rebond), filter .2s; touch-action: manipulation; user-select: none; }
+.btn:hover { transform: translateY(-.08em) scale(1.025, .985); }
+.btn:active { transform: translateY(.26em) scale(1.05, .9); box-shadow: 0 .04em 0 var(--o); transition-duration: .06s; }
+.btn.btn[disabled] { --f: #D9DFEE; --o: #AEB7CF; --e: #55536A; cursor: not-allowed; transform: none; }
+.btn.gomme { --f: var(--gomme); --o: var(--gomme-f); border-radius: .95em .95em .5em .5em; }
+.btn.rouge { --f: var(--rouge); --o: var(--rouge-f); --e: #fff; }
+.btn.bleu { --f: var(--bleu); --o: var(--bleu-f); --e: #fff; }
+.btn.papier { --f: var(--papier); --o: #B7C0DD; box-shadow: 0 .3em 0 var(--o), inset 0 0 0 .1em #D5DBEE; font-family: var(--texte); font-weight: 700; font-size: 1em; }
+.btn.discret { background: none; box-shadow: none; font: 650 1em var(--texte); text-decoration: underline; text-underline-offset: .2em; padding: .4em .5em; }
+.btn.grand { font-size: 1.7em; }
+.pastille { width: 2.7em; height: 2.7em; display: grid; place-items: center; border-radius: 50%; background: var(--papier); color: var(--mine); box-shadow: 0 .2em 0 #A9B4D4; transition: transform .45s var(--rebond); }
+.pastille:hover { transform: rotate(-8deg) scale(1.07); } .pastille:active { transform: scale(1.1, .85); transition-duration: .06s; }
+.pastille.plate { box-shadow: none; background: var(--papier-2); }
+.pastille .ico { width: 1.4em; height: 1.4em; }
+
+/* Feuilles de papier posées sur la table */
+.feuille { position: relative; background: var(--papier); color: var(--mine); border-radius: .2rem; box-shadow: .35rem .5rem 0 rgba(4, 48, 41, .38); }
+.scotch::before { content: ''; position: absolute; z-index: 2; top: -.75rem; left: 50%; width: 6rem; height: 1.6rem; translate: -50%; rotate: -2deg; background: rgba(255, 224, 130, .82); clip-path: polygon(0 0, 2% 15%, 0 30%, 2% 45%, 0 60%, 2% 75%, 0 100%, 100% 100%, 98% 80%, 100% 65%, 98% 50%, 100% 35%, 98% 15%, 100% 0); }
+
+.feuillet { border: 0; padding: 1.2rem; margin: auto; background: none; max-width: min(46rem, 100vw); width: 100%; max-height: 100dvh; overflow: visible; color: inherit; }
+.feuillet.petit { max-width: 28rem; } .feuillet.son { max-width: 32rem; } .feuillet.large { max-width: min(68rem, 100vw); }
+.feuillet::backdrop { background: rgba(6, 46, 40, .72); }
+.feuillet .feuille { max-height: calc(100dvh - 2.4rem); display: flex; flex-direction: column; animation: pose .55s var(--rebond); }
+.feuillet.part .feuille { transform: translateY(1rem) scale(.96); opacity: 0; transition: .15s; }
+.feuillet header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.1rem 1.1rem .7rem 1.5rem; }
+.feuillet h2 { font-size: 1.75rem; }
+.feuillet-c { padding: .3rem 1.5rem 1.6rem; overflow: auto; display: grid; gap: 1.15rem; overscroll-behavior: contain; }
+@keyframes pose { from { transform: translateY(-2rem) rotate(-2.5deg) scale(1.06, .92); opacity: 0; } }
+.ligne { display: grid; gap: .45rem; } .ligne h3 { display: flex; gap: .5em; align-items: center; }
+.rang { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; } .rang.fin { justify-content: flex-end; }
+
+/* Interrupteur : une gomme qui glisse */
+.inter { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; text-align: left; font-weight: 700; padding: .15rem 0; }
+.inter-t { display: grid; } .inter-t small { font-weight: 450; }
+.inter-b { flex: none; width: 3.4em; height: 1.85em; border-radius: 1em; background: #C6CDE2; padding: .22em; transition: background .2s; }
+.inter-b i { display: block; width: 1.55em; height: 1.41em; border-radius: .7em; background: #fff; transition: translate .5s var(--rebond), background .2s; }
+.inter[aria-checked=true] .inter-b { background: #1E9E4A; } .inter[aria-checked=true] .inter-b i { translate: 1.4em; }
+
+.choix { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .3rem; background: var(--papier-2); padding: .3rem; border-radius: .6rem; }
+.choix button { padding: .5em .5em; border-radius: .4rem; font-weight: 700; line-height: 1.15; display: grid; place-items: center; align-content: center; gap: .1em; transition: scale .4s var(--rebond), background .15s; }
+.choix button[aria-checked=true] { background: var(--mine); color: #fff; } .choix button:active { scale: 1.05 .9; }
+
+/* Curseur : un crayon qu'on fait glisser sur son trait */
+.curseur { display: flex; align-items: center; gap: .9rem; } .cur-v { min-width: 4.2em; text-align: right; font-weight: 750; font-variant-numeric: tabular-nums; }
+input[type=range] { --k: 50%; appearance: none; flex: 1; min-width: 0; height: 2.4rem; background: none; margin: 0; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: .7rem; border-radius: .35rem; background: linear-gradient(90deg, var(--mine) var(--k), #C6CDE2 var(--k)); }
+input[type=range]::-moz-range-track { height: .7rem; border-radius: .35rem; background: linear-gradient(90deg, var(--mine) var(--k), #C6CDE2 var(--k)); }
+input[type=range]::-webkit-slider-thumb { appearance: none; width: 1.3rem; height: 2.1rem; margin-top: -.7rem; border-radius: .3rem .3rem .65rem .65rem; border: 0; background: linear-gradient(var(--gomme) 0 32%, #C9CEDD 32% 44%, var(--crayon) 44%); box-shadow: 0 .15rem 0 var(--crayon-f); transition: transform .4s var(--rebond); }
+input[type=range]::-moz-range-thumb { width: 1.3rem; height: 2.1rem; border-radius: .3rem .3rem .65rem .65rem; border: 0; background: linear-gradient(var(--gomme) 0 32%, #C9CEDD 32% 44%, var(--crayon) 44%); }
+input[type=range]:active::-webkit-slider-thumb { transform: scale(1.15, .9); }
+
+.pistes { display: grid; gap: .35rem; }
+.piste { display: flex; align-items: center; gap: .8rem; text-align: left; padding: .5rem .7rem; border-radius: .5rem; background: var(--papier-2); }
+.piste b, .piste small { display: block; line-height: 1.25; } .piste[aria-checked=true] { background: var(--mine); color: #fff; }
+.disque { width: 2.3rem; height: 2.3rem; border-radius: 50%; background: repeating-radial-gradient(#24222E 0 2px, #3d3a4d 3px 4px); display: grid; place-items: center; flex: none; } .disque i { width: .85rem; height: .85rem; border-radius: 50%; background: var(--gomme); border: .2rem solid var(--gomme); border-right-color: #fff; }
+.piste[aria-checked=true] .disque { animation: tourne 3s linear infinite; }
+@keyframes tourne { to { rotate: 1turn; } }
+
+/* Afficheur digital */
+.digital { background: #17151F; border-radius: .45em; padding: .28em .5em; box-shadow: 0 0 0 .14em #6E4A1E, 0 0 0 .32em #C98A3C, 0 .5em 0 .25em rgba(60, 34, 5, .35); }
+.digital svg { display: block; height: 1em; width: auto; margin: auto; }
+.seg { fill: #33303F; transition: fill .12s; } .seg.on { fill: var(--crayon); }
+.deux { animation: bat 1s steps(1) infinite; } @keyframes bat { 50% { opacity: .25; } }
+
+.sablier { display: grid; justify-items: center; gap: .6em; font-size: 1rem; }
+.sab-cadre { position: relative; display: grid; place-items: center; } .sab-corps svg { display: block; height: 18em; width: auto; overflow: visible; }
+.sab-cadre .digital { position: absolute; top: 50%; left: 50%; translate: -50% -50%; font-size: 2.75em; }
+.verre { fill: #DDF3F4; } .contour { fill: none; stroke: #7FB9C2; stroke-width: 4; } .reflet { fill: none; stroke: #fff; stroke-width: 6; stroke-linecap: round; opacity: .8; }
+.sable { fill: #F2A93B; } .creux { fill: #DDF3F4; } .filet { fill: #F2A93B; opacity: 0; } .grumeaux { stroke: #C97F12; stroke-width: 3; stroke-linecap: round; opacity: 0; } .bois { fill: #C98A3C; stroke: #6E4A1E; stroke-width: 3; }
+.coule .filet { opacity: 1; } .coule .grumeaux { opacity: 1; animation: coule .5s linear infinite; } @keyframes coule { to { translate: 0 24px; } }
+.grad path { stroke: var(--mine); stroke-width: 3; stroke-linecap: round; } .grad text { font: 400 17px var(--titre); fill: #fff; stroke: var(--mine); stroke-width: 5; paint-order: stroke; stroke-linejoin: round; }
+.sab-points { display: flex; align-items: baseline; gap: .3em; background: var(--papier); color: var(--mine); border-radius: .3em; padding: .15em .6em .25em; font-weight: 700; box-shadow: .15em .2em 0 rgba(4, 48, 41, .38); rotate: -2deg; } .sab-points b { font: 400 2.5em/1 var(--titre); color: var(--rouge); }
+.sab-points.fond { animation: fond .7s var(--rebond); } @keyframes fond { 0% { transform: scale(1.35, .6); } }
+.bientot .seg.on { fill: #FF8A1F; } .presse .seg.on { fill: #FF4B55; } .presse .sab-cadre { animation: tremble .25s infinite; } @keyframes tremble { 25% { rotate: 1.6deg; } 75% { rotate: -1.6deg; } } .arret .deux { animation: none; }
+
+.avis-zone { position: fixed; z-index: 90; top: max(1rem, env(safe-area-inset-top)); left: 50%; translate: -50%; display: grid; justify-items: center; gap: .5rem; pointer-events: none; width: min(92vw, 40rem); }
+.avis { display: flex; gap: .6em; align-items: center; background: var(--mine); color: #fff; font-weight: 650; padding: .6em 1em; border-radius: .5em; animation: pose .5s var(--rebond); } .avis.part { opacity: 0; translate: 0 -1rem; transition: .3s; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }

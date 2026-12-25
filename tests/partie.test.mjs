@@ -187,3 +187,10 @@ test('200 parties complètes au hasard vont jusqu’au podium', () => {
   assert.equal(foliesVues.size, Object.keys(FOLIES).length);
   assert.equal(defisVus.size, Object.keys(DEFIS).length);
 });
+
+test('la vue envoyée à un GSM ne contient jamais l’identifiant secret des autres', () => {
+  const p = partie(6), verifier = () => { for (const a of p.e.ordre) { const s = JSON.stringify(p.vue(a)); for (const b of p.e.ordre) if (a !== b) assert.ok(!s.includes(`"${b}"`), `${p.e.phase} : ${a} voit ${b}`); } };
+  verifier(); p.demarrer(); p.tour.genre = 'classique'; p.tour.folie = p.tour.defi = null; verifier();
+  const d = jouer(p); verifier(); p.trouve(d); assert.equal(p.e.phase, 'resultat'); verifier();
+  p.suite(); assert.ok(p.lancerDefi('concours')); verifier(); p.demarrerDefi(); verifier(); p.terminer(); assert.equal(p.e.phase, 'podium'); verifier();
+});

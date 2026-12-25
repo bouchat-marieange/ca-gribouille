@@ -70,21 +70,34 @@ class Mqtt {
   fermer() { this.arrete = true; clearInterval(this.ping); this.ws?.close(); }
 }
 
-// ---------- chiffrement du relais : la clé vient du code de la partie ----------
+// ---------- chiffrement du relais ----------
+// Deux couches. Le code de la partie donne le sujet et une clé commune : c'est le ticket d'entrée.
+// À l'intérieur, chaque GSM convient d'une clé à lui avec le grand écran (ECDH) :
+// connaître le code ne suffit donc ni à lire les messages des autres, ni à jouer à leur place.
+const P256 = { name: 'ECDH', namedCurve: 'P-256' }, TAILLE_PUB = 65;
+const coller = (...l) => { const r = new Uint8Array(l.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of l) { r.set(x, i); i += x.length; } return r; };
+const hexa = (u) => [...u].map((x) => x.toString(16).padStart(2, '0')).join('');
+const empreinte = async (u) => hexa(new Uint8Array(await crypto.subtle.digest('SHA-256', u)).slice(0, 12));
+function serrure(cle) {
+  return {
+    async fermer(octets) { const iv = crypto.getRandomValues(new Uint8Array(12)); return coller(iv, new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, cle, octets))); },
+    async ouvrir(b) { return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, cle, b.slice(12))); },
+    ecrire(obj) { return this.fermer(new TextEncoder().encode(JSON.stringify(obj))); },
+    async lire(b) { return JSON.parse(new TextDecoder().decode(await this.ouvrir(b))); },
+  };
+}
+// Dérivation volontairement lente, pour décourager l'essai de tous les codes.
 async function coffre(code) {
   if (!globalThis.crypto?.subtle) return null;
-  const brut = new TextEncoder().encode(PREFIXE + code);
-  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', brut));
-  const sujet = PREFIXE + [...new Uint8Array(await crypto.subtle.digest('SHA-256', h))].slice(0, 12).map((x) => x.toString(16).padStart(2, '0')).join('');
-  const cle = await crypto.subtle.importKey('raw', h, 'AES-GCM', false, ['encrypt', 'decrypt']);
+  const enc = new TextEncoder(), base = await crypto.subtle.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveBits']);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-512', salt: enc.encode(PREFIXE + 'relais'), iterations: 200000 }, base, 512));
+  return { sujet: PREFIXE + hexa(bits.slice(32, 44)), ...serrure(await crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt'])) };
+}
+async function identite() {
+  const { privateKey, publicKey } = await crypto.subtle.generateKey(P256, false, ['deriveKey']);
   return {
-    sujet,
-    async fermer(obj) {
-      const iv = crypto.getRandomValues(new Uint8Array(12));
-      const c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, cle, new TextEncoder().encode(JSON.stringify(obj))));
-      const r = new Uint8Array(12 + c.length); r.set(iv); r.set(c, 12); return r;
-    },
-    async ouvrir(b) { return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, cle, b.slice(12)))); },
+    pub: new Uint8Array(await crypto.subtle.exportKey('raw', publicKey)),
+    accord: async (pub) => serrure(await crypto.subtle.deriveKey({ name: 'ECDH', public: await crypto.subtle.importKey('raw', pub, P256, false, []) }, privateKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])),
   };
 }
 // Le chiffrement est asynchrone : une file garde les messages dans l'ordre.
@@ -146,12 +159,19 @@ export class Central {
   async ouvrirRelais() {
     const k = await coffre(this.code);
     if (!k) return;
-    let actifs = 0;
+    const moi = await identite(), gsm = new Map(); let actifs = 0;
+    const correspondant = async (pub) => {
+      const id = await empreinte(pub);
+      if (!gsm.has(id)) { if (gsm.size > 200) gsm.clear(); gsm.set(id, { cle: await moi.accord(pub), canal: `${k.sujet}/j/${id}` }); }
+      return gsm.get(id);
+    };
     for (const url of RELAIS) {
       const entree = file(), sortie = file();
       const m = new Mqtt(url, [k.sujet + '/c'], (_, charge) => entree(async () => {
-        const msg = await k.ouvrir(charge);
-        this.recevoir(msg, (r) => sortie(async () => m.publier(`${k.sujet}/j/${msg.pid}`, await k.fermer(r))));
+        const o = await k.ouvrir(charge), c = await correspondant(o.slice(0, TAILLE_PUB));
+        let msg = null; if (o.length > TAILLE_PUB) try { msg = await c.cle.lire(o.slice(TAILLE_PUB)); } catch { /* clé d'avant un rechargement */ }
+        if (!msg) { m.publier(c.canal, await k.fermer(coller([1], moi.pub))); return; } // « voici ma clé »
+        this.recevoir(msg, (r) => sortie(async () => m.publier(c.canal, await k.fermer(coller([0], await c.cle.ecrire(r))))));
       }), (oui) => { actifs += oui ? 1 : -1; this.etat('relais', actifs > 0); });
       this.arrets.push(() => m.fermer());
     }
@@ -225,11 +245,19 @@ export class Liaison {
   }
   async ouvrirRelais(gen) {
     const k = await coffre(this.code);
-    if (!k || gen !== this.generation || this.canal) return;
+    if (!k) return;
+    const moi = await identite(), canal = `${k.sujet}/j/${await empreinte(moi.pub)}`;
+    if (gen !== this.generation || this.canal) return;
     for (const url of RELAIS) {
-      const entree = file(), sortie = file();
-      const env = (m) => sortie(async () => q.publier(k.sujet + '/c', await k.fermer(m)));
-      const q = new Mqtt(url, [`${k.sujet}/j/${this.pid}`], (_, charge) => entree(async () => this.recu(gen, url, await k.ouvrir(charge), env)), (oui) => { if (oui) env({ t: 'ping', pid: this.pid }); });
+      const entree = file(), sortie = file(); let cle = null, change = 0;
+      // Tant que le grand écran n'a pas donné sa clé, on n'envoie que la nôtre.
+      const env = (m) => sortie(async () => q.publier(k.sujet + '/c', await k.fermer(cle ? coller(moi.pub, await cle.ecrire(m)) : moi.pub)));
+      const ping = () => env({ t: 'ping', pid: this.pid });
+      const q = new Mqtt(url, [canal], (_, charge) => entree(async () => {
+        const o = await k.ouvrir(charge);
+        if (o[0] === 1) { if (Date.now() - change < 1500) return; cle = await moi.accord(o.slice(1)); change = Date.now(); ping(); return; }
+        if (cle) this.recu(gen, url, await cle.lire(o.slice(1)), env);
+      }), (oui) => { if (oui) ping(); });
       this.arrets.push(() => q.fermer());
     }
   }

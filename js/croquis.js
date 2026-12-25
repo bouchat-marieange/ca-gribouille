@@ -4,40 +4,47 @@ export const PAPIER = '#FDFDFF';
 export const COULEURS = ['#24222E', '#E8212E', '#2F46E0', '#1E9E4A', '#FFC31F', '#FF8A1F', '#FF7DA8', '#8B42E3', '#1FC4E8', '#8A5430'];
 export const TAILLES = [9, 20, 46];
 
+// Un dessin de 3 minutes en kaléidoscope reste loin de ces limites : elles protègent le grand écran d'un GSM bricolé.
+export const MAX_TRAITS = 3000, MAX_POINTS = 80000;
+const borne = (v) => Math.max(-COTE, Math.min(2 * COTE, v));
+
 export class Croquis {
-  constructor() { this.traits = []; this.version = 0; this.encre = 0; this.pointe = null; }
+  constructor() { this.traits = []; this.points = 0; this.version = 0; this.encre = 0; this.pointe = null; }
   // op : ['b',id,couleur,taille,x,y] début · ['m',id,x,y,...] suite · ['u'] annuler · ['x'] effacer
   appliquer(op) {
     if (!Array.isArray(op)) return;
     const [k, id] = op;
+    if ((k === 'b' || k === 'm') && (this.points >= MAX_POINTS || String(id).length > 40)) return;
     if (k === 'b') {
       const [, , c, w, x, y] = op;
-      if (![w, x, y].every(Number.isFinite) || this.traits.length > 3000) return;
+      if (![w, x, y].every(Number.isFinite) || this.traits.length >= MAX_TRAITS) return;
       const couleur = c === 'g' ? PAPIER : /^#[0-9a-f]{6}$/i.test(c) ? c : COULEURS[0];
-      this.traits.push({ id, c: couleur, w: Math.min(200, Math.max(2, w)), p: [x, y], t: [performance.now()], gomme: c === 'g' });
-      this.pointe = [x, y];
+      this.traits.push({ id, c: couleur, w: Math.min(200, Math.max(2, w)), p: [borne(x), borne(y)], t: [performance.now()], gomme: c === 'g' });
+      this.points++; this.pointe = [borne(x), borne(y)];
     } else if (k === 'm') {
       let s = null;
       for (let i = this.traits.length - 1; i >= 0; i--) if (this.traits[i].id === id) { s = this.traits[i]; break; }
       if (!s) return;
       const t = performance.now();
       for (let i = 2; i + 1 < op.length; i += 2) {
-        const x = op[i], y = op[i + 1];
-        if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+        if (!Number.isFinite(op[i]) || !Number.isFinite(op[i + 1])) continue;
+        if (this.points >= MAX_POINTS) break;
+        const x = borne(op[i]), y = borne(op[i + 1]);
         this.encre += Math.hypot(x - s.p[s.p.length - 2], y - s.p[s.p.length - 1]);
-        s.p.push(x, y); s.t.push(t);
+        s.p.push(x, y); s.t.push(t); this.points++;
         this.pointe = [x, y];
       }
     } else if (k === 'u') {
       // Un trait en kaléidoscope compte pour un seul geste.
       const dernier = [...this.traits].reverse().find((s) => !String(s.id).startsWith('z'));
-      if (dernier) { const g = String(dernier.id).split('.')[0]; this.traits = this.traits.filter((s) => String(s.id).split('.')[0] !== g); this.refaire = true; }
-    } else if (k === 'x') { this.traits = []; this.refaire = true; }
+      if (dernier) { const g = String(dernier.id).split('.')[0]; this.traits = this.traits.filter((s) => String(s.id).split('.')[0] !== g); this.compter(); this.refaire = true; }
+    } else if (k === 'x') { this.traits = []; this.points = 0; this.refaire = true; }
     this.version++;
   }
+  compter() { this.points = this.traits.reduce((n, s) => n + s.p.length / 2, 0); }
   vide() { return !this.traits.length; }
   copie() { return this.traits.map((s) => ({ c: s.c, w: s.w, p: s.p.map(Math.round), id: s.id })); }
-  charger(traits) { this.traits = traits.map((s) => ({ ...s, p: [...s.p], t: new Array(s.p.length / 2).fill(performance.now()) })); this.version++; this.refaire = true; }
+  charger(traits) { this.traits = traits.map((s) => ({ ...s, p: [...s.p], t: new Array(s.p.length / 2).fill(performance.now()) })); this.compter(); this.version++; this.refaire = true; }
 }
 
 function tracer(ctx, s, e, depuis = 0) {

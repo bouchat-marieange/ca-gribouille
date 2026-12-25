@@ -52,7 +52,7 @@ Le grand écran et les GSM ont tous besoin d'Internet, mais pas du même wifi. L
 ## Vie privée
 
 - Le jeu n'a ni compte, ni publicité, ni statistiques. Il n'enregistre rien en ligne. Les réglages, le personnage et la partie en cours restent dans le navigateur de chaque appareil.
-- Pour relier les appareils, il utilise des services publics gratuits : le serveur de mise en relation de [PeerJS](https://peerjs.com), et en secours les relais MQTT publics d'EMQX et de HiveMQ. Les messages du relais sont chiffrés avec une clé tirée du code de la partie. Comme ce code est court, mieux vaut utiliser des pseudos et ne rien écrire de confidentiel.
+- Pour relier les appareils, il utilise des services publics gratuits : le serveur de mise en relation de [PeerJS](https://peerjs.com), et en secours les relais MQTT publics d'EMQX et de HiveMQ. Sur le relais, les messages sont chiffrés avec une clé propre à chaque GSM : les autres joueurs ne peuvent pas simplement les lire. Le code de la partie reste court et sert seulement de ticket d'entrée. Mieux vaut donc utiliser des pseudos et ne rien écrire de confidentiel.
 - Les bibliothèques et les polices viennent du CDN jsDelivr.
 - La voix du crayon est celle du navigateur. Selon l'appareil, elle peut passer par le service en ligne de son éditeur.
 

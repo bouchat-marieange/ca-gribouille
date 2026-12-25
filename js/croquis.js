@@ -155,7 +155,7 @@ export class Ardoise {
     this.couleur = COULEURS[0]; this.taille = TAILLES[0]; this.gomme = false;
     this.n = 0; this.file = []; this.actif = null; this.bloque = false;
     this.max = regle === 'troistraits' ? 3 : regle === 'quatretraits' ? 4 : Infinity;
-    this.base = Math.random().toString(36).slice(2, 6);
+    this.base = `t${Math.random().toString(36).slice(2, 6)}-`; // jamais « z » : réservé à Gomzilla
     const pos = (ev) => { const r = canvas.getBoundingClientRect(); return [((ev.clientX - r.left) / r.width) * COTE, ((ev.clientY - r.top) / r.height) * COTE]; };
     const bas = (ev) => {
       if (this.bloque || this.actif !== null || (ev.pointerType === 'mouse' && ev.button !== 0)) return;

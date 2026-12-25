@@ -197,19 +197,22 @@ function plateau(change) {
     if (p === 'plateau') annoncer(t);
     return;
   }
-  if (t.genre === 'defi') { const c = $('.prets'); if (c) c.replaceWith(prets()); }
+  if (t.genre === 'defi') { const c = $('.prets'); if (c) c.replaceWith(prets()); return; }
+  // Le GSM de l'artiste vient de se perdre ou de revenir : la carte suit.
+  const c = $('.carte-tour'); if (c && c.dataset.ligne !== String(partie.joueur(t.dessinateur).enLigne)) { const n = p === 'choix' ? carteChoix() : carteTour(); n.style.animation = 'none'; c.replaceWith(n); }
 }
+const PERDU = 'Son GSM est déconnecté. Il suffit de scanner à nouveau le code.', boutonPasser = () => bouton('Passer ce tour', passer, { classe: 'papier' });
 const bandeEffet = (d, plus) => h('div.effet', {}, ico(d.icone), h('b', {}, d.nom), h('span', {}, d.regle), plus && h('span.plus', {}, plus));
 function carteTour() {
   const t = partie.tour, j = partie.joueur(t.dessinateur), q = equipe(t.equipe), f = t.folie && FOLIES[t.folie];
-  return h('section.carte-tour.feuille.scotch', { style: eqStyle(t.equipe) }, h('div.polaroid', {}, photo(t.dessinateur, { taille: 420, pose: { gA: 2.3, gP: 0.5, dA: 1.2, dP: 0.9 } })), h('h2', {}, `${j.nom} dessine`), h('p.de', {}, `pour ${q.nom}`),
-    f && bandeEffet(f, `Case folie : ${BONUS_FOLIE} point en plus si c’est trouvé.`), h('p', {}, j.enLigne ? 'Tes trois cartes t’attendent sur ton GSM.' : 'Son GSM est déconnecté. Il suffit de scanner à nouveau le code.'),
-    !j.enLigne && bouton('Passer ce tour', passer, { classe: 'papier' }));
+  return h('section.carte-tour.feuille.scotch', { style: eqStyle(t.equipe), 'data-ligne': String(j.enLigne) }, h('div.polaroid', {}, photo(t.dessinateur, { taille: 420, pose: { gA: 2.3, gP: 0.5, dA: 1.2, dP: 0.9 } })), h('h2', {}, `${j.nom} dessine`), h('p.de', {}, `pour ${q.nom}`),
+    f && bandeEffet(f, `Case folie : ${BONUS_FOLIE} point en plus si c’est trouvé.`), h('p', {}, j.enLigne ? 'Tes trois cartes t’attendent sur ton GSM.' : PERDU),
+    !j.enLigne && boutonPasser());
 }
 function carteChoix() {
   const t = partie.tour, j = partie.joueur(t.dessinateur);
-  return h('section.carte-tour.feuille.scotch', { style: eqStyle(t.equipe) }, h('h2', {}, `${j.nom} choisit en secret`), h('div.dos-cartes', {}, ['f', 'm', 'd'].map((n, i) => h('div.dos-carte', { style: { '--c': NIVEAUX[n].couleur, '--e': NIVEAUX[n].encre, '--d': `${i * 0.28}s` } }, NIVEAUX[n].points, h('small', {}, 'points')))),
-    h('p', {}, 'Facile, moyen ou difficile : le sablier démarre dès que la carte est choisie.'), h('p', {}, 'Plus c’est trouvé vite, plus ça rapporte : jusqu’à 3 points de bonus.'), t.folie && bandeEffet(FOLIES[t.folie]));
+  return h('section.carte-tour.feuille.scotch', { style: eqStyle(t.equipe), 'data-ligne': String(j.enLigne) }, h('h2', {}, `${j.nom} choisit en secret`), h('div.dos-cartes', {}, ['f', 'm', 'd'].map((n, i) => h('div.dos-carte', { style: { '--c': NIVEAUX[n].couleur, '--e': NIVEAUX[n].encre, '--d': `${i * 0.28}s` } }, NIVEAUX[n].points, h('small', {}, 'points')))),
+    j.enLigne ? [h('p', {}, 'Facile, moyen ou difficile : le sablier démarre dès que la carte est choisie.'), h('p', {}, 'Plus c’est trouvé vite, plus ça rapporte : jusqu’à 3 points de bonus.')] : [h('p', {}, PERDU), boutonPasser()], t.folie && bandeEffet(FOLIES[t.folie]));
 }
 function carteDefi() {
   const t = partie.tour, d = DEFIS[t.defi], ard = partie.e.reglages.mode === 'ardoise';

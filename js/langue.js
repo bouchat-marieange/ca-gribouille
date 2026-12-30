@@ -16,11 +16,15 @@ export const COLONNES = ['en', 'nl', 'de', 'es']; // ordre des traductions dans 
 // Ces trois valeurs suivent la langue choisie : les modules qui les importent voient toujours la bonne.
 export let langue = 'fr', THEMES = [], SUJETS_ABSURDES = [];
 
+// Seule la dernière langue demandée compte, même si une autre finit de se charger après elle. Rend vrai si la langue est appliquée.
+let demande = 0;
 export async function changerLangue(l) {
   if (!Object.hasOwn(LANGUES, l)) l = 'fr';
-  const mots = await import(`./mots/${l}.js`);
+  const n = ++demande, mots = await import(`./mots/${l}.js`);
+  if (n !== demande) return false;
   ({ THEMES, SUJETS_ABSURDES } = mots); langue = l;
   if (globalThis.document) document.documentElement.lang = l;
+  return true;
 }
 
 const remplir = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)) : s);

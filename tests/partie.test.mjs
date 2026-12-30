@@ -57,6 +57,8 @@ test('langue : pluriels, noms d’équipe et mots suivent le choix, sans toucher
     }
     await L.changerLangue('en'); assert.equal(L.trn(0, '{n} point', '{n} points'), '0 points');
     await L.changerLangue('xx'); assert.equal(L.langue, 'fr');
+    // Deux clics rapides : seule la dernière langue demandée s'applique.
+    assert.deepEqual(await Promise.all([L.changerLangue('de'), L.changerLangue('es')]), [false, true]); assert.equal(L.langue, 'es');
   } finally { await L.changerLangue('fr'); }
 });
 

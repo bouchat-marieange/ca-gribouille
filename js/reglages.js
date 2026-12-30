@@ -26,7 +26,7 @@ function majBoutonsSon() { const coupe = son.muet || (!son.musique && !son.bruit
 // ---------- langue ----------
 // « suivi » : sur le GSM, null veut dire « comme le grand écran ».
 async function prendre(l, suite, suivi) {
-  try { await changerLangue(l || suivi); retenir(l); jouer('coucou'); suite?.(l); } catch { avis(tr('Impossible de charger cette langue. Vérifie la connexion.'), { icone: 'globe' }); }
+  try { if (!(await changerLangue(l || suivi))) return; retenir(l); jouer('coucou'); suite?.(l); } catch { avis(tr('Impossible de charger cette langue. Vérifie la connexion.'), { icone: 'globe' }); }
 }
 export const choixLangue = (suite) => { const e = choix(Object.entries(LANGUES).map(([v, x]) => ({ v, t: x.nom })), langue, (l) => prendre(l, suite), { nom: tr('Langue') }); e.classList.add('langues'); return e; };
 export function boutonLangue(suite, { suivi = null, retenu = langue } = {}) {

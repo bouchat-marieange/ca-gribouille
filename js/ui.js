@@ -1,7 +1,7 @@
 // Petits outils d'interface partagés par le grand écran et le GSM.
 import { icone } from './icones.js';
 import { jouer } from './son.js';
-import { bonusVitesse } from './config.js';
+import { pointsEnJeu } from './config.js';
 import { tr, trn } from './langue.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
@@ -31,8 +31,9 @@ export const minutes = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)
 
 // ---------- interrupteur, choix, curseur ----------
 export function interrupteur(texte, valeur, change, aide) {
-  const e = h('button.inter', { type: 'button', role: 'switch', 'aria-checked': String(!!valeur), onclick: () => { valeur = !valeur; e.setAttribute('aria-checked', String(valeur)); jouer(valeur ? 'pop' : 'plop'); change(valeur); } },
-    h('span.inter-t', {}, texte, aide && h('small', {}, aide)), h('span.inter-b', {}, h('i')));
+  const texteAide = h('small', { hidden: !aide }, aide), e = h('button.inter', { type: 'button', role: 'switch', 'aria-checked': String(!!valeur), onclick: () => { valeur = !valeur; e.setAttribute('aria-checked', String(valeur)); jouer(valeur ? 'pop' : 'plop'); change(valeur); } },
+    h('span.inter-t', {}, texte, texteAide), h('span.inter-b', {}, h('i')));
+  e.definir = (v, a = aide) => { valeur = v; e.setAttribute('aria-checked', String(!!v)); texteAide.textContent = a; texteAide.hidden = !a; };
   return e;
 }
 export function choix(options, valeur, change, { nom = '' } = {}) {
@@ -70,7 +71,8 @@ export function confirmer(titre, texte, oui, non = tr('Annuler')) {
 }
 let zone;
 export function avis(texte, { icone: i = 'bulle', duree = 3.4 } = {}) {
-  zone ||= document.body.appendChild(h('div.avis-zone', { 'aria-live': 'polite' }));
+  // Une fenêtre ouverte passe devant toute la page : le message se glisse dedans pour rester visible.
+  zone ||= h('div.avis-zone', { 'aria-live': 'polite' }); const hote = [...document.querySelectorAll('dialog[open]:not(.part)')].pop() || document.body; if (zone.parentNode !== hote) hote.append(zone);
   if (zone.children.length > 3) zone.firstChild.remove();
   const e = h('div.avis', {}, ico(i), h('span', {}, texte)); zone.append(e);
   setTimeout(() => { e.classList.add('part'); setTimeout(() => e.remove(), 300); }, duree * 1000);
@@ -112,8 +114,8 @@ export class Sablier {
     this.el.append(h('div.sab-cadre', {}, cadre, this.digital.el)); if (points) this.el.append(this.points);
     this.haut = cadre.querySelector('.haut'); this.creux = cadre.querySelector('.creux'); this.tas = cadre.querySelector('.tas'); this.avecPoints = points;
   }
-  // reste et durée en secondes ; base = points du mot (et de la folie) hors vitesse
-  montrer(reste, duree, base, pause = false) {
+  // reste et durée en secondes ; base = points du mot (et de la folie) hors vitesse ; nIndices = indices prévus pour ce mot
+  montrer(reste, duree, base, pause = false, nIndices = 0) {
     const k = Math.max(0, Math.min(1, reste / duree)), y = 128 - k * 90;
     this.digital.montrer(reste);
     this.haut.setAttribute('y', y); this.creux.setAttribute('transform', `translate(0 ${y - 0.5})`); this.creux.style.opacity = k > 0.06 ? 1 : 0;
@@ -122,7 +124,7 @@ export class Sablier {
     if (!this.avecPoints) return;
     this.points.hidden = base === null || base === undefined;
     if (this.points.hidden) return;
-    const v = base + bonusVitesse(reste, duree);
+    const v = pointsEnJeu(base, reste, duree, nIndices);
     if (v !== this.v) { if (this.v !== undefined && v < this.v) { this.points.classList.remove('fond'); void this.points.offsetWidth; this.points.classList.add('fond'); this.surFonte?.(v); } this.v = v; this.pts.textContent = v; this.mot.textContent = trn(v, 'point en jeu', 'points en jeu'); }
   }
 }

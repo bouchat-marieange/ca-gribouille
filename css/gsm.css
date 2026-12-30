@@ -74,6 +74,8 @@ input { user-select: text; -webkit-user-select: text; }
 .taches { display: grid; gap: .55rem; width: 100%; } .btn.equipe { --f: var(--c); --o: var(--ff); width: 100%; font-size: 1.3rem; }
 .temps-g { display: flex; justify-content: center; align-items: center; gap: .8rem; } .temps-g .digital { font-size: 2.6rem; } .temps-g .sab-points { font-size: 1rem; }
 
+.indices-g { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; width: 100%; } .indices-g:empty { display: none; } .indices-g li { background: var(--papier-2); border-radius: .4rem; padding: .5rem .8rem .55rem; font-weight: 700; line-height: 1.25; animation: pose .5s var(--rebond); }
+
 /* Résultat et podium */
 .mot-fin { font: 400 2.3rem/1.05 var(--titre); overflow-wrap: anywhere; } .plus-pts { font: 400 4.4rem/1 var(--titre); }
 .add { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem .9rem; font-weight: 650; } .add b { font: 400 1.4em/1 var(--titre); }

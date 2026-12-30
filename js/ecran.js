@@ -1,7 +1,9 @@
 // Le grand écran : il tient la partie, l'affiche et répond aux GSM.
 import { Partie, nettoieNom } from './partie.js';
-import { EQUIPES, NIVEAUX, PARCOURS, FOLIES, DEFIS, REACTIONS, MAX_JOUEURS, BONUS_FOLIE, PRIX, NOM_DU_JEU } from './config.js';
-import { THEMES, themeDe, langue, tr, trn, txt, enPhrase, liste, nomEquipe, nomCourt } from './langue.js';
+import { EQUIPES, NIVEAUX, PARCOURS, FOLIES, DEFIS, REACTIONS, MAX_JOUEURS, BONUS_FOLIE, PRIX, NOM_DU_JEU, quandIndice } from './config.js';
+import { langue, tr, trn, txt, enPhrase, liste, nomEquipe, nomCourt } from './langue.js';
+import { themes, themeDe, etiquetteDe, paquetDe } from './paquets.js';
+import { ouvrirAtelier, GROUPES } from './fabrique.js';
 import { Central, LOCAL } from './reseau.js';
 import { Croquis, Toile, vignette } from './croquis.js';
 import { Monde } from './monde.js';
@@ -43,12 +45,22 @@ function titre() {
     h('div', { html: '<svg class="gribouillis" viewBox="0 0 420 46" aria-hidden="true"><path pathLength="1" d="M6 30C40 4 52 6 48 24s22 14 40-6 34-6 26 8 24 8 44-8 32 2 28 12 30 0 52-14 30 0 26 10 36 2 58-10 38-6 82-10"/></svg>' }),
     h('p', {}, tr('Dessine avec le doigt, fais deviner ton équipe et file jusqu’au trophée. De 2 à 12 joueurs, un GSM chacun.')),
     h('div.rang', {}, bouton(tr('Créer une partie'), () => { nouvelle(); balayer('#FF7DA8', () => maj()); }, { classe: 'gomme grand principal', son: 'bouton' }), bouton(tr('Comment on joue'), () => tuto(), { icone: 'aide', classe: 'grand' })),
-    h('div.rang', { style: { 'margin-top': '1.1rem' } }, frais && bouton(tr('Reprendre la partie {code}', { code: s.etat.code }), () => reprendre(s.etat), { classe: 'discret' }), bouton(tr('Rejoindre avec un code'), () => { location.href = lienJoueur(''); }, { classe: 'discret' })),
+    h('div.rang', { style: { 'margin-top': '1.1rem' } }, bouton(tr('Mes cartes'), () => mesCartes(), { classe: 'papier', icone: 'cartes' }), frais && bouton(tr('Reprendre la partie {code}', { code: s.etat.code }), () => reprendre(s.etat), { classe: 'discret' }), bouton(tr('Rejoindre avec un code'), () => { location.href = lienJoueur(''); }, { classe: 'discret' })),
     choixLangue(surLangue),
     h('div.conseil-grand', {}, tr('Crée la partie sur un ordinateur relié à une télé ou à un projecteur. Ton GSM, lui, sert à rejoindre et à dessiner.'))));
   majBarre();
 }
 function tuto() { reveiller(); lancerMusique(); ecran = 'tuto'; monde.salonVu = false; lancerTuto({ scene, monde, fin: () => { taire(); if (partie) { ecran = null; vue = null; rendre(); } else titre(); } }); majBarre(); }
+
+// L'atelier couvre tout l'écran : la 3D se repose pendant ce temps.
+function mesCartes(apres) {
+  monde.cache = true;
+  ouvrirAtelier({ surFermer: (ids) => { monde.cache = false; apres?.(ids); }, jouerAvec: (id) => {
+    document.querySelectorAll('dialog.feuillet').forEach((d) => d.fermer?.());
+    const regler = () => { partie.regler({ themes: [id] }); vue = null; ecran = null; maj(); avis(tr('La partie se joue avec « {nom} ».', { nom: paquetDe(id)?.nom }), { icone: 'cartes' }); };
+    if (partie && ecran === 'salon') regler(); else { nouvelle(); balayer('#FF7DA8', regler); }
+  } });
+}
 
 // ---------- partie : ouverture, sauvegarde, réseau ----------
 function lienJoueur(code) { const u = new URL('joueur.html', location.href); u.search = ''; const r = new URLSearchParams(location.search).get('reseau'); if (r) u.searchParams.set('reseau', r); u.searchParams.set('l', langue); if (code) u.hash = code; return u.href; }
@@ -152,24 +164,40 @@ function qr(texte) {
 }
 function reglagesPartie() {
   const r = partie.e.reglages, R = (m) => { partie.regler(m); maj(); }, bl = (t, x) => h('div.ligne', {}, h('h3', {}, t), x);
-  const nbT = () => (r.themes ? trn(r.themes.length, '{n} catégorie', '{n} catégories') : tr('Toutes les catégories'));
-  const bt = bouton(nbT(), () => choisirThemes(() => { bt.querySelector('span:last-child').textContent = nbT(); }), { classe: 'papier', icone: 'etiquette' });
+  const nbT = () => { const l = r.themes && themes().filter((t) => r.themes.includes(t.id)); return !l?.length ? tr('Toutes les catégories') : l.length === 1 ? l[0].nom : trn(l.length, '{n} catégorie', '{n} catégories'); };
+  const bt = bouton(nbT(), () => choisirThemes(() => { bt.querySelector('span:last-child').textContent = nbT(); majI(); }), { classe: 'papier', icone: 'etiquette' });
+  // Les indices : grisés si aucune des listes choisies n'en contient.
+  const heures = h('small'), quand = () => { heures.textContent = tr('Le sablier de {duree} les montre à {temps}.', { duree: minutes(r.duree), temps: liste(Array.from({ length: r.nbIndices }, (_, i) => minutes(r.duree - quandIndice(i + 1, r.nbIndices, r.duree)))) }); };
+  const inter = interrupteur(tr('Indices à l’écran'), false, (v) => { R({ indices: v }); majI(); }, ' '), combien = bl(tr('Nombre d’indices par mot'), [choix([1, 2, 3].map((v) => ({ v, t: v })), r.nbIndices, (v) => { R({ nbIndices: v }); quand(); }, { nom: tr('Nombre d’indices par mot') }), heures]);
+  const majI = () => { const oui = partie.indicesPossibles(); inter.disabled = !oui; inter.definir(oui && r.indices, oui ? tr('Des pistes écrites sortent pendant le sablier. Chacune coûte un point.') : tr('Les listes choisies ne contiennent aucun indice.')); combien.hidden = !(oui && r.indices); quand(); };
+  majI();
   return [
     bl(tr('Nombre d’équipes'), choix([2, 3, 4, 5, 6].map((v) => ({ v, t: v })), r.nbEquipes, (v) => R({ nbEquipes: v }), { nom: tr('Nombre d’équipes') })),
     bouton(tr('Mélanger les équipes'), () => { partie.melangerEquipes(); jouer('sifflet'); maj(); }, { classe: 'papier', icone: 'melanger', son: null }),
     bl(tr('On dessine'), choix([{ v: 'gsm', t: tr('Sur GSM'), i: 'gsm' }, { v: 'ardoise', t: tr('Sur tableau blanc'), i: 'pinceau' }], r.mode, (v) => R({ mode: v }), { nom: tr('Support de dessin') })),
-    bl(tr('Durée du sablier'), curseur({ min: 30, max: 300, pas: 15, valeur: r.duree, nom: tr('Durée du sablier'), format: (v) => `${minutes(v)} min`, fini: (v) => R({ duree: v }) })),
+    bl(tr('Durée du sablier'), curseur({ min: 30, max: 300, pas: 15, valeur: r.duree, nom: tr('Durée du sablier'), format: (v) => `${minutes(v)} min`, fini: (v) => { R({ duree: v }); quand(); } })),
     bl(tr('Longueur du parcours'), choix(Object.entries(PARCOURS).map(([v, p]) => ({ v, t: tr(p.nom), s: tr(p.duree) })), r.parcours, (v) => R({ parcours: v }), { nom: tr('Longueur du parcours') })),
     bl(tr('Catégories de mots'), bt),
+    inter, combien,
     interrupteur(tr('Cartes folie'), r.folies, (v) => R({ folies: v }), tr('Des contraintes surprises, un point en plus')),
     interrupteur(tr('Défis toutes équipes'), r.defis, (v) => R({ defis: v }), tr('Tout le monde dessine en même temps')),
     interrupteur(tr('Annoncer la catégorie'), r.montrerTheme, (v) => R({ montrerTheme: v }), tr('Sinon, l’artiste décide quand la dévoiler')),
   ];
 }
 function choisirThemes(fini) {
-  const r = partie.e.reglages, actifs = new Set(r.themes || THEMES.map((t) => t.id));
-  const g = h('div.themes', {}, THEMES.map((t) => { const b = h('button.theme', { type: 'button', 'aria-pressed': String(actifs.has(t.id)), onclick: () => { if (actifs.has(t.id)) { if (actifs.size <= 3) { avis(tr('Garde au moins trois catégories.')); jouer('couac'); return; } actifs.delete(t.id); jouer('plop'); } else { actifs.add(t.id); jouer('pop'); } b.setAttribute('aria-pressed', String(actifs.has(t.id))); } }, ico(t.icone), t.nom); b.dataset.t = t.id; return b; }));
-  const f = feuillet(tr('Catégories de mots'), [h('p', {}, tr('Touche une catégorie pour l’enlever ou la remettre.')), g, h('div.rang.fin', {}, bouton(tr('Tout remettre'), () => { THEMES.forEach((t) => actifs.add(t.id)); [...g.children].forEach((b) => b.setAttribute('aria-pressed', 'true')); }, { classe: 'papier' }), bouton(tr('Garder ce choix'), () => f.fermer()))], { classe: 'large', surFermer: () => { partie.regler({ themes: actifs.size === THEMES.length ? null : [...actifs] }); fini(); maj(); } });
+  const r = partie.e.reglages, tous = themes(), actifs = new Set((r.themes ? tous.filter((t) => r.themes.includes(t.id)) : tous).map((t) => t.id)), tuiles = new Map(), tetes = new Map(); if (!actifs.size) tous.forEach((t) => actifs.add(t.id));
+  const du = (g) => tous.filter((t) => t.groupe === g).map((t) => t.id);
+  const peindre = () => { tuiles.forEach((b, id) => b.setAttribute('aria-pressed', String(actifs.has(id)))); tetes.forEach((b, g) => { const l = du(g), n = l.filter((x) => actifs.has(x)).length; b.setAttribute('aria-checked', n === l.length ? 'true' : n ? 'mixed' : 'false'); }); };
+  const basculer = (ids, oui) => { if (!oui && [...actifs].every((x) => ids.includes(x))) { avis(tr('Garde au moins une catégorie.')); jouer('couac'); return; } ids.forEach((x) => (oui ? actifs.add(x) : actifs.delete(x))); jouer(oui ? 'pop' : 'plop'); peindre(); };
+  const groupe = (g) => {
+    const l = tous.filter((t) => t.groupe === g); if (!l.length && g !== 'perso') return null;
+    if (l.length) tetes.set(g, h('button.groupe-t', { type: 'button', role: 'checkbox', onclick: () => basculer(du(g), !du(g).every((x) => actifs.has(x))) }, h('i', {}, ico('coche')), tr(GROUPES[g])));
+    const grille = h('div.themes', {}, l.map((t) => { const b = h('button.theme', { type: 'button', onclick: () => basculer([t.id], !actifs.has(t.id)) }, ico(t.icone), h('span', {}, t.nom, t.etiquette && t.etiquette.nom !== t.nom && h('small', {}, t.etiquette.nom))); tuiles.set(t.id, b); return b; }),
+      g === 'perso' && h('button.theme.creer', { type: 'button', onclick: () => { suite = () => mesCartes((ids) => { if (r.themes && ids.length) partie.regler({ themes: [...new Set([...r.themes, ...ids])] }); if (partie?.phase === 'salon' && ecran === 'salon') choisirThemes(fini); }); jouer('clic'); f.fermer(); } }, ico('plus'), l.length ? tr('Créer, modifier, importer') : tr('Créer ou importer mes cartes')));
+    return h('section.groupe', {}, h('header', {}, tetes.get(g) || h('h3', {}, tr(GROUPES[g])), l.length > 0 && bouton(tr('Seulement celles-ci'), () => { actifs.clear(); du(g).forEach((x) => actifs.add(x)); peindre(); }, { classe: 'discret', son: 'pop' })), grille);
+  };
+  let suite = null; const f = feuillet(tr('Catégories de mots'), [h('p', {}, tr('Touche une catégorie pour l’enlever ou la remettre.')), ...['vie', 'enfants', 'stars', 'monde', 'perso'].map(groupe).filter(Boolean), h('div.rang.fin', {}, bouton(tr('Tout remettre'), () => { tous.forEach((t) => actifs.add(t.id)); peindre(); }, { classe: 'papier' }), bouton(tr('Garder ce choix'), () => f.fermer()))], { classe: 'large', surFermer: () => { if (!partie) return; partie.regler({ themes: actifs.size === tous.length ? null : [...actifs] }); fini(); maj(); suite?.(); } });
+  peindre();
 }
 function renommer(id) {
   const i = h('input.champ', { value: nomEq(id), maxlength: 22, 'aria-label': tr('Nom de l’équipe'), onkeydown: (e) => { if (e.key === 'Enter') ok(); } });
@@ -240,13 +268,20 @@ function dessin(change) {
     ecran = 'dessin'; animTour++; taire(); monde.oter('bulle'); fondMusical(0.5); tictac = -1; sablier = new Sablier(); sablier.surFonte = () => jouer('siffletBas');
     const effet = t.folie && FOLIES[t.folie].ecran, zone = h('div.feuille-dessin', { class: effet ? `f-${effet}` : '' });
     const fiche = h('section.fiche-artiste.feuille.scotch', { style: eqStyle(t.equipe) }, h('h2', {}, tr('{nom} dessine', { nom: j.nom })), h('span.eq', {}, nomEquipe(q)), h('div.zone-cat'), t.folie && bandeEffet(FOLIES[t.folie]));
-    scene.replaceChildren(h('section.dessin', {}, fiche, ard ? h('div.ardoise-plein', {}, h('h2', {}, tr('Tous les yeux sur le tableau !')), sablier.el) : h('div.chevalet', {}, zone), h('div.col-sablier', {}, !ard && sablier.el)));
+    scene.replaceChildren(h('section.dessin', {}, h('div.col-artiste', {}, fiche, listeIndices()), ard ? h('div.ardoise-plein', {}, h('h2', {}, tr('Tous les yeux sur le tableau !')), sablier.el) : h('div.chevalet', {}, zone), h('div.col-sablier', {}, !ard && sablier.el)));
     if (!ard) { poserToile('solo', zone, ['fantome', 'seisme', 'disco', 'pixel'].includes(effet) ? effet : null); if (croquis.solo.vide()) zone.append(h('div.attente', {}, ico('crayon'), tr('La mine se pose sur la feuille…'))); if (effet === 'lampe') zone.append(h('div.lampe')); if (effet === 'gomzilla') gomzilla(zone, t.n); }
     monde.artiste(t.dessinateur, j.avatar); if (ard) Object.assign(monde.vise, { d: 0.74 });
   }
-  const zc = $('.zone-cat'); if (t.themeVisible && !zc.firstChild) { const th = themeDe(t.theme); zc.append(h('div.categorie', {}, ico(th.icone), th.nom)); }
+  const zc = $('.zone-cat'); if (t.themeVisible && !zc.firstChild) zc.append(catego(t.theme) || ''); majIndices();
   const box = $('.chevalet') || $('.ardoise-plein'); $('.pause-voile')?.remove(); if (t.pause) box.append(h('div.pause-voile', {}, tr('Pause'), bouton(tr('Reprendre'), () => { partie.pause(false); maj(); }, { icone: 'lecture', classe: 'principal' })));
 }
+// Les indices : des étiquettes retournées, avec l'heure à laquelle elles se dévoilent.
+let indicesVus = 0;
+function listeIndices() {
+  const t = partie.tour, n = t.indices?.length || 0; indicesVus = partie.nIndices(); if (!n) return null;
+  return h('ol.indices', { 'aria-label': tr('Indices'), 'aria-live': 'polite' }, t.indices.map((_, i) => h('li', {}, h('b', {}, i + 1), h('span', {}, tr('Indice à {temps}', { temps: minutes(t.duree - quandIndice(i + 1, n, t.duree)) })))));
+}
+function majIndices() { const l = $('.indices'), vus = partie.nIndices(); if (l) [...l.children].forEach((e, i) => { if (i < vus && !e.classList.contains('vu')) { e.classList.add('vu'); e.lastChild.textContent = partie.tour.indices[i]; } }); }
 // Une gomme géante traverse la feuille en grignotant tout sur son passage.
 function gomzilla(zone, n) {
   const e = h('div.gomzilla', { html: '<svg viewBox="0 0 120 110"><path d="M8 100V40Q8 6 42 6h36q34 0 34 34v60l-13-15-13 15-13-15-13 15-13-15-13 15-13-15z" fill="#FF7DA8" stroke="#24222E" stroke-width="5" stroke-linejoin="round"/><path d="M8 42h104v20H8z" fill="#2F3FD0" stroke="#24222E" stroke-width="5"/><circle cx="42" cy="32" r="14" fill="#fff" stroke="#24222E" stroke-width="4"/><circle cx="78" cy="32" r="14" fill="#fff" stroke="#24222E" stroke-width="4"/><circle cx="46" cy="34" r="6" fill="#24222E"/><circle cx="74" cy="34" r="6" fill="#24222E"/><path d="m26 14 22 9M94 14l-22 9" stroke="#24222E" stroke-width="6" stroke-linecap="round"/></svg>', hidden: true }); zone.append(e);
@@ -266,11 +301,11 @@ function defi(change) {
   const t = partie.tour, d = DEFIS[t.defi], ard = partie.e.reglages.mode === 'ardoise', eqs = Object.keys(t.dessinateurs);
   if (change || ecran !== 'defi') {
     ecran = 'defi'; animTour++; taire(); fondMusical(0.8); tictac = -1; monde.montrerLieu(null); monde.oterLabels(); sablier = new Sablier({ points: d.type === 'course' }); sablier.surFonte = () => jouer('siffletBas');
-    const milieu = h('div.milieu', {}, d.type === 'concours' && h('div.sujet', {}, t.mot), sablier.el);
+    const milieu = h('div.milieu', {}, d.type === 'concours' && h('div.sujet', {}, t.mot), sablier.el, d.type === 'course' && listeIndices());
     scene.replaceChildren(h('section.defi-ecran', { 'data-n': eqs.length }, h('h2', {}, tr(d.nom)), milieu, eqs.map((eq) => cadreEquipe(eq, ard))));
     eqs.forEach((eq) => { const z = $(`.cadre-eq[data-eq="${eq}"] .papier-d`); if (!ard) poserToile(+eq, z, null); });
   }
-  if (t.rafale) for (const eq of eqs) { const n = $(`.cadre-eq[data-eq="${eq}"] .nb`); n.textContent = t.rafale[eq].trouves.length; }
+  majIndices(); if (t.rafale) for (const eq of eqs) { const n = $(`.cadre-eq[data-eq="${eq}"] .nb`); n.textContent = t.rafale[eq].trouves.length; }
   $('.pause-voile')?.remove(); if (t.pause) $('.defi-ecran').append(h('div.pause-voile', {}, tr('Pause'), bouton(tr('Reprendre'), () => { partie.pause(false); maj(); }, { icone: 'lecture', classe: 'principal' })));
 }
 function cadreEquipe(eq, ard) { const pid = partie.tour.dessinateurs[eq]; return h('div.cadre-eq', { 'data-eq': eq, style: eqStyle(eq) }, h('header', {}, photo(pid, { taille: 160 }), h('span', {}, `${partie.joueur(pid)?.nom}, ${nomEq(eq)}`), h('b.nb')), h('div.feuille-dessin', {}, ard ? h('img.img-grande', { src: portrait(partie.joueur(pid).avatar, { taille: 420, cadre: 'entier' }), alt: '' }) : h('div.papier-d'))); }
@@ -289,7 +324,7 @@ function vote(change) {
 }
 
 // ---------- le mot apparaît en grand ----------
-const catego = (id) => { const th = themeDe(id); return th && h('div.categorie', {}, ico(th.icone), th.nom); };
+const catego = (id) => { const t = themeDe(id), th = t && (t.etiquette || t); return th && h('div.categorie', {}, ico(th.icone), th.nom); };
 function cliche(k, pid) { const c = croquis[k]; if (!c || c.vide()) return null; return h('figure.cliche', {}, vignette(c.copie(), 640), h('figcaption', {}, partie.joueur(pid)?.nom)); }
 function geant(etat, mot, theme, { fond = '#1E9E4A', enc = '#fff', dessin: d } = {}) {
   const m = h('div.mot', {}, mot); const b = h('div.bandeau.un-mot', { class: d ? 'avec-dessin' : '' }, h('div.mot-geant', { style: { '--fond': fond, '--enc': enc } }, h('div.etat', {}, etat), h('div.mot-boite', {}, m), h('div.sous', {}, theme && catego(theme))), d);
@@ -307,7 +342,7 @@ function resultat(change) {
   else if (r.genre === 'rafale') { contenu = h('div.bandeau', {}, h('div.listes', {}, Object.entries(t.rafale).map(([k, x], i) => h('div.liste', { style: { ...eqStyle(k), '--d': `${i * 0.12}s` } }, h('h2', {}, nomEq(k)), h('div', {}, h('strong', {}, r.gains[k] || 0), ` ${trn(r.gains[k] || 0, 'point', 'points')}`), x.trouves.length ? x.trouves.slice(-7).map((m) => h('span', {}, m)) : h('span', {}, tr('Rien, mais avec panache.')))))); joueurs = g === null ? partie.e.ordre.map((p) => partie.joueur(p)) : equipeEntiere(g); }
   else { contenu = h('div.bandeau', {}, h('h2.sujet-grand', {}, t.mot), h('div.listes', {}, Object.keys(t.dessinateurs).map((k, i) => h('div.liste', { style: { ...eqStyle(k), '--d': `${i * 0.12}s` } }, h('h2', {}, nomEq(k)), croquis[k] && !croquis[k].vide() && vignette(croquis[k].copie(), 400), h('div', {}, `${trn(r.votes[k] || 0, '{n} vote', '{n} votes')}, `, h('strong', {}, `+${r.gains[k] || 0}`)))))); joueurs = g === null ? partie.e.ordre.map((p) => partie.joueur(p)) : equipeEntiere(g); }
   const total = r.details.reduce((a, x) => a + x.pts, 0);
-  const add = total ? h('div.addition', {}, r.details.map((x, i) => h('span', { style: { '--d': `${0.5 + i * 0.3}s` } }, h('b', {}, `${i ? '+' : ''}${x.pts}`), tr(x.quoi))), h('span.total', { style: { ...eqStyle(g), '--d': `${0.6 + r.details.length * 0.3}s` } }, h('b', {}, total), trn(total, 'point', 'points'))) : null;
+  const add = total ? h('div.addition', {}, r.details.map((x, i) => h('span', { style: { '--d': `${0.5 + i * 0.3}s` } }, h('b', {}, x.pts < 0 ? `−${-x.pts}` : `${i ? '+' : ''}${x.pts}`), tr(x.quoi))), h('span.total', { style: { ...eqStyle(g), '--d': `${0.6 + r.details.length * 0.3}s` } }, h('b', {}, total), trn(total, 'point', 'points'))) : null;
   scene.replaceChildren(h('section.revelation', {}, contenu, h('div.gains', {}, add, r.genre === 'trouve' && bouton(tr('Fausse alerte'), () => { if (partie.annulerTrouve()) maj(); }, { classe: 'papier', icone: 'annuler' }), bouton(tr('Continuer'), continuer, { classe: 'gomme principal', son: 'bouton' }))));
   monde.fete(joueurs, gagne, { haut: 0.58 });
   if (gagne) { jouer('gagne'); const cs = eq ? [eq.couleur, eq.couleur, '#FFC31F', '#FFFFFF'] : undefined; confettis(cs, { x: 0.25 }); confettis(cs, { x: 0.75 }); if (r.genre === 'trouve' && r.temps < t.duree / 4) setTimeout(() => confettis(cs, { n: 220, y: 0.7, force: 1.2 }), 500); secouer(scene); } else jouer('perdu');
@@ -373,7 +408,8 @@ setInterval(() => {
   if (!partie || !['dessin', 'defi'].includes(partie.phase) || enRoute) return;
   if (partie.battement()) { jouer('urgence'); maj(); return; }
   const t = partie.tour, r = partie.reste(); if (!sablier || !['dessin', 'defi'].includes(ecran)) return;
-  sablier.montrer(r, t.duree, partie.enJeu() === null ? null : t.points + (t.folie ? BONUS_FOLIE : 0), t.pause);
+  sablier.montrer(r, t.duree, partie.enJeu() === null ? null : t.points + (t.folie ? BONUS_FOLIE : 0), t.pause, t.indices?.length || 0);
+  const ni = partie.nIndices(); if (ni !== indicesVus) { const plus = ni > indicesVus; indicesVus = ni; if (plus) { jouer('bravo'); maj(); } }
   const s = Math.ceil(r); if (!t.pause && s !== tictac) { tictac = s; if (s <= 10 && s > 0) jouer(s % 2 ? 'tic' : 'tac'); else if (s === 30) jouer('suspense'); }
 }, 100);
 (function dessinerToiles(t) { requestAnimationFrame(dessinerToiles); for (const { toile, zone } of toiles) { if (!zone.isConnected) continue; toile.image(t); const l = zone.querySelector('.lampe'), p = toile.croquis.pointe; if (l && p) { l.style.setProperty('--x', `${p[0] / 10}%`); l.style.setProperty('--y', `${p[1] / 10}%`); } } })(performance.now());

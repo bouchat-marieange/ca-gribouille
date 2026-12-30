@@ -1,9 +1,11 @@
 // Moteur du jeu : règles pures, sans affichage ni réseau. Testé par tests/partie.test.mjs.
 import {
   EQUIPES, NIVEAUX, REGLAGES, PARCOURS, FOLIES, DEFIS, MAX_JOUEURS, plateau,
-  BONUS_FOLIE, bonusVitesse, SAUT_TREMPLIN, POINTS_CONCOURS, MAX_RAFALE, TACHES_PAR_JOUEUR,
+  BONUS_FOLIE, bonusVitesse, SAUT_TREMPLIN, POINTS_CONCOURS, MAX_RAFALE, TACHES_PAR_JOUEUR, MALUS_INDICE, indicesSortis,
 } from './config.js';
-import { THEMES, SUJETS_ABSURDES, themeDe, txt } from './langue.js';
+import { SUJETS_ABSURDES, txt } from './langue.js';
+import { themes, themeDe, etiquette } from './paquets.js';
+import { choisirIndices } from './listes.js';
 
 const ALPHABET = 'ACDEFGHJKLMNPRSTUVWXYZ'; // sans B, I, O, Q : trop proches d'un chiffre ou d'une autre lettre
 export function nouveauCode(rng = Math.random) {
@@ -184,7 +186,7 @@ export class Partie {
     this.e.tour = {
       n: this.e.nTour, equipe: eq, dessinateur: this.prochainDessinateur(eq), genre,
       folie: genre === 'folie' ? this.tirerFolie() : null,
-      defi: null, cartes: null, choix: null, mot: null, theme: null, niveau: null, points: 0,
+      defi: null, cartes: null, choix: null, mot: null, theme: null, niveau: null, points: 0, indices: [],
       themeVisible: false, duree: this.e.reglages.duree, fin: null, reste: null, pause: false, resultat: null,
     };
     this.e.phase = 'plateau';
@@ -193,24 +195,31 @@ export class Partie {
 
   themesActifs() {
     const t = this.e.reglages.themes;
-    const l = t && t.length ? THEMES.filter((x) => t.includes(x.id)) : THEMES;
-    return l.length ? l : THEMES;
+    const tous = themes(), l = t && t.length ? tous.filter((x) => t.includes(x.id)) : tous;
+    return l.length ? l : tous;
   }
-  tirerMot(theme, niveau) {
-    const tous = themeDe(theme)[niveau];
+  // Une liste sans indices rend le réglage des indices inutile.
+  indicesPossibles() { return this.themesActifs().some((t) => t.indices.size); }
+  indicesDe(theme, mot) { const r = this.e.reglages; return r.indices ? choisirIndices(themeDe(theme)?.indices.get(mot), r.nbIndices) : []; }
+  tirerMot(theme, niveau, sauf = []) {
+    const tous = theme[niveau].filter((m) => !sauf.includes(m));
     let libres = tous.filter((m) => !this.e.utilises.includes(m));
     if (!libres.length) { this.e.utilises = this.e.utilises.filter((m) => !tous.includes(m)); libres = tous; }
     const m = this.pioche(libres);
     this.e.utilises.push(m);
     return m;
   }
-  tirerCartes() {
-    const themes = this.melange(this.themesActifs());
-    return ['f', 'm', 'd'].map((niveau, i) => {
-      const th = themes[i % themes.length];
-      return { niveau, theme: th.id, mot: this.tirerMot(th.id, niveau), points: NIVEAUX[niveau].points };
-    });
+  // Une carte du niveau voulu, si possible dans une catégorie absente de la main.
+  // Un paquet importé n'a pas toujours les trois niveaux : on prend alors le plus proche, avec ses propres points.
+  tirerCarte(voulu, main = []) {
+    const pris = main.map((c) => c.mot), deja = (t) => main.some((c) => c.theme === t.id), l = this.melange(this.themesActifs()), ordre = [...l.filter((t) => !deja(t)), ...l.filter(deja)];
+    for (const sauf of [pris, []]) for (const niveau of { f: 'fmd', m: 'mfd', d: 'dmf' }[voulu]) {
+      const th = ordre.find((t) => t[niveau].some((m) => !sauf.includes(m)));
+      if (th) return { niveau, theme: th.id, mot: this.tirerMot(th, niveau, sauf), points: NIVEAUX[niveau].points };
+    }
+    return null;
   }
+  tirerCartes() { const main = []; for (const niveau of ['f', 'm', 'd']) main.push(this.tirerCarte(niveau, main)); return main; }
 
   // Le dessinateur demande ses trois cartes
   ouvrirCartes(pid) {
@@ -225,7 +234,7 @@ export class Partie {
     const t = this.e.tour;
     if (this.e.phase !== 'choix' || pid !== t.dessinateur || !t.cartes?.[i]) return false;
     const c = t.cartes[i];
-    Object.assign(t, { choix: i, mot: c.mot, theme: c.theme, niveau: c.niveau, points: c.points, themeVisible: this.e.reglages.montrerTheme });
+    Object.assign(t, { choix: i, mot: c.mot, theme: c.theme, niveau: c.niveau, points: c.points, indices: this.indicesDe(c.theme, c.mot), themeVisible: this.e.reglages.montrerTheme });
     this.e.phase = 'dessin';
     this.lancerSablier(this.e.reglages.duree);
     return true;
@@ -335,13 +344,12 @@ export class Partie {
     t.prets = {};
     t.duree = d.duree || this.e.reglages.duree;
     if (d.type === 'course') {
-      const niveau = this.pioche(['f', 'm', 'm', 'd']);
-      const th = this.pioche(this.themesActifs());
-      Object.assign(t, { niveau, theme: th.id, mot: this.tirerMot(th.id, niveau), points: NIVEAUX[niveau].points, themeVisible: this.e.reglages.montrerTheme });
+      const c = this.tirerCarte(this.pioche(['f', 'm', 'm', 'd']));
+      Object.assign(t, c, { indices: this.indicesDe(c.theme, c.mot), themeVisible: this.e.reglages.montrerTheme });
       t.taches = {};
     } else if (d.type === 'rafale') {
-      const themes = this.themesActifs();
-      t.file = Array.from({ length: 25 }, () => { const th = this.pioche(themes); return { theme: th.id, mot: this.tirerMot(th.id, 'f') }; });
+      t.file = [];
+      while (t.file.length < 25) { const { theme, mot } = this.tirerCarte('f', t.file.slice(-2)); t.file.push({ theme, mot }); }
       t.rafale = Object.fromEntries(Object.keys(t.dessinateurs).map((k) => [k, { i: 0, trouves: [] }]));
     } else {
       const libres = SUJETS_ABSURDES.filter((s) => !this.e.utilises.includes(s));
@@ -447,8 +455,12 @@ export class Partie {
     const v = bonusVitesse(this.reste(), t.duree);
     if (v) l.push({ quoi: txt('Bonus vitesse'), pts: v });
     if (t.folie) l.push({ quoi: txt('Bonus folie'), pts: BONUS_FOLIE });
+    const malus = Math.min(this.nIndices() * MALUS_INDICE, somme(l) - 1);
+    if (malus > 0) l.push({ quoi: txt('Indices'), pts: -malus });
     return l;
   }
+  // Combien d'indices sont déjà affichés
+  nIndices() { const t = this.e.tour; return t?.indices?.length && ['dessin', 'defi'].includes(this.e.phase) ? indicesSortis(this.reste(), t.duree, t.indices.length) : 0; }
   enJeu() {
     const t = this.e.tour;
     return t && t.niveau && (this.e.phase === 'dessin' || (this.e.phase === 'defi' && DEFIS[t.defi].type === 'course')) ? somme(this.detailPoints()) : null;
@@ -536,7 +548,7 @@ export class Partie {
       phase: e.phase, langue: e.reglages.langue, mode: e.reglages.mode, arrivee: this.arrivee,
       moi: j ? { nom: j.nom, equipe: j.equipe, avatar: j.avatar } : null,
       equipes: e.equipes.map((q) => ({ id: q.id, nom: q.nom, score: q.score, membres: this.membres(q.id).map((m) => ({ nom: m.nom, enLigne: m.enLigne, moi: m.id === pid })) })),
-      sablier: t && ['dessin', 'defi'].includes(e.phase) ? { reste: this.reste(), duree: t.duree, pause: t.pause, base: this.enJeu() === null ? null : t.points + (t.folie ? BONUS_FOLIE : 0) } : null,
+      sablier: t && ['dessin', 'defi'].includes(e.phase) ? { reste: this.reste(), duree: t.duree, pause: t.pause, base: this.enJeu() === null ? null : t.points + (t.folie ? BONUS_FOLIE : 0), indices: t.indices?.length || 0 } : null,
       role: 'spectateur',
     };
     if (!j) return v;
@@ -551,8 +563,10 @@ export class Partie {
       : pid === t.dessinateur ? 'artiste' : j.equipe === t.equipe ? 'devin' : 'spectateur';
     v.tour = { n: t.n, equipe: t.equipe, genre: t.genre, folie: t.folie, defi: t.defi, dessinateur: this.joueur(t.dessinateur)?.nom || '' };
     const artiste = v.role === 'artiste';
-    if (e.phase === 'choix' && artiste) v.cartes = t.cartes;
-    if (e.phase === 'dessin' && artiste) Object.assign(v, { mot: t.mot, theme: t.theme, niveau: t.niveau, points: t.points, themeVisible: t.themeVisible });
+    // Les indices déjà affichés sur le grand écran, et seulement ceux-là
+    if (this.nIndices()) v.indices = t.indices.slice(0, this.nIndices());
+    if (e.phase === 'choix' && artiste) v.cartes = t.cartes.map((c) => ({ ...c, theme: etiquette(c.theme) }));
+    if (e.phase === 'dessin' && artiste) Object.assign(v, { mot: t.mot, theme: etiquette(t.theme), niveau: t.niveau, points: t.points, themeVisible: t.themeVisible });
     if (t.genre === 'defi') {
       v.adversaires = Object.keys(t.dessinateurs).map(Number).filter((k) => k !== j.equipe);
       v.pret = dessineDefi !== null && !!t.prets[dessineDefi];
@@ -560,8 +574,8 @@ export class Partie {
         const type = DEFIS[t.defi].type;
         v.taches = DEFIS[t.defi].encre ? TACHES_PAR_JOUEUR - (t.taches[pid] || 0) : 0;
         if (artiste) {
-          if (type === 'rafale') { const r = t.rafale[dessineDefi]; const c = t.file[r.i % t.file.length]; Object.assign(v, { mot: c.mot, theme: c.theme, nTrouves: r.trouves.length, iMot: r.i }); }
-          else Object.assign(v, { mot: t.mot, theme: t.theme, niveau: t.niveau, points: t.points });
+          if (type === 'rafale') { const r = t.rafale[dessineDefi]; const c = t.file[r.i % t.file.length]; Object.assign(v, { mot: c.mot, theme: etiquette(c.theme), nTrouves: r.trouves.length, iMot: r.i }); }
+          else Object.assign(v, { mot: t.mot, theme: etiquette(t.theme), niveau: t.niveau, points: t.points });
         }
         if (type === 'concours') v.mot = t.mot;
       }
@@ -569,7 +583,7 @@ export class Partie {
     }
     if (e.phase === 'resultat') {
       v.resultat = { ...t.resultat };
-      v.mot = t.mot; v.theme = t.theme; v.niveau = t.niveau;
+      v.mot = t.mot; v.theme = etiquette(t.theme); v.niveau = t.niveau;
       v.peutAnnuler = artiste && t.resultat.genre === 'trouve';
     }
     return v;
@@ -579,6 +593,7 @@ export class Partie {
   static restaurer(etat, opts = {}) {
     const e = JSON.parse(JSON.stringify(etat));
     for (const j of Object.values(e.joueurs)) j.enLigne = false;
+    e.reglages = { ...REGLAGES, ...e.reglages };
     const p = new Partie({ ...opts, etat: e });
     // Un tour interrompu par un rechargement reprend au plateau, sans perdre les scores.
     if (['choix', 'dessin', 'defi', 'vote'].includes(e.phase)) { e.equipes[e.tour.equipe].scoreDernierTour = null; p.preparerTour(); }

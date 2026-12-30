@@ -33,7 +33,9 @@ export const REGLAGES = {
   folies: true,
   defis: true,
   langue: 'fr',             // langue des mots, choisie sur le grand écran
-  montrerTheme: false,      // afficher le thème sur le grand écran sans attendre l'indice
+  montrerTheme: false,      // afficher la catégorie sur le grand écran dès le début du sablier
+  indices: false,           // révéler des indices écrits pendant le sablier
+  nbIndices: 2,             // 1, 2 ou 3 indices par mot
 };
 
 export const BONUS_FOLIE = 1;
@@ -43,6 +45,12 @@ export function bonusVitesse(reste, duree) {
   const quart = Math.min(3, Math.max(0, Math.floor((1 - reste / duree) * 4 + 1e-6)));
   return BONUS_VITESSE[quart];
 }
+// Les indices sont répartis sur le sablier : un seul à la moitié, deux aux tiers, trois aux quarts. Chacun coûte un point.
+export const MALUS_INDICE = 1;
+export const quandIndice = (k, n, duree) => (duree * k) / (n + 1); // secondes écoulées quand le k-ième indice sort
+export const indicesSortis = (reste, duree, n) => (n ? Math.min(n, Math.max(0, Math.floor((1 - reste / duree) * (n + 1) + 1e-6))) : 0);
+// Ce que rapporte le mot maintenant : jamais moins d'un point.
+export const pointsEnJeu = (base, reste, duree, n = 0) => Math.max(1, base + bonusVitesse(reste, duree) - indicesSortis(reste, duree, n) * MALUS_INDICE);
 export const SAUT_TREMPLIN = 2;
 
 // Motif des cases : c = classique, f = folie, d = défi, t = tremplin

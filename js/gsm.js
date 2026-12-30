@@ -1,5 +1,5 @@
 // Le GSM : rejoindre, créer son personnage, choisir sa carte, dessiner, réagir.
-import { EQUIPES, NIVEAUX, FOLIES, DEFIS, REACTIONS, bonusVitesse, NOM_DU_JEU, PRIX } from './config.js';
+import { EQUIPES, NIVEAUX, FOLIES, DEFIS, REACTIONS, pointsEnJeu, NOM_DU_JEU, PRIX } from './config.js';
 import { Liaison, LOCAL } from './reseau.js';
 import { Ardoise, COULEURS, TAILLES } from './croquis.js';
 import { nettoieNom } from './partie.js';
@@ -22,7 +22,8 @@ const styleEq = (id) => ({ '--c': EQUIPES[id].couleur, '--f': EQUIPES[id].fonce,
 const nomEq = (id) => nomEquipe(v.equipes.find((q) => q.id === id));
 const envoyer = (m) => { if (!lien?.envoyer(m)) avis(tr('Pas de connexion pour le moment.'), { icone: 'gsm' }); };
 const vibrer = (p) => { try { if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(p); } catch { /* */ } };
-const cat = (id) => { const t = themeDe(id); return t && h('span.cat', {}, ico(t.icone), t.nom); };
+// Une catégorie du jeu arrive par son identifiant, une catégorie créée sur le grand écran avec son nom et son icône.
+const cat = (x) => { const t = typeof x === 'string' ? themeDe(x) : x; return t && h('span.cat', {}, ico(t.icone), t.nom); };
 
 // ---------- barre du haut ----------
 function haut({ carte = true } = {}) {
@@ -54,6 +55,7 @@ function reglages() {
 const regles = () => feuillet(tr('Comment on joue'), h('div.ligne', {}, [
   ['corps', txt('Chacun crée son personnage et choisit son équipe.')], ['crayon', txt('À ton tour, choisis une carte parmi trois, puis dessine pour ton équipe. Ni lettres, ni chiffres, ni paroles.')],
   ['coche', txt('Dès que ton équipe a trouvé, appuie sur le gros bouton rouge.')], ['sablier', txt('Un mot facile vaut 2 points, un moyen 3, un difficile 5. Trouvé vite, il rapporte jusqu’à 3 points de plus.')],
+  ['indice', txt('Avec l’option « Indices à l’écran », des pistes apparaissent sur le grand écran. Chacune coûte un point.')],
   ['epees', txt('Cases roses : une contrainte loufoque. Cases rouges : toutes les équipes dessinent en même temps.')],
 ].map(([i, t]) => h('p', { style: { display: 'flex', gap: '.7rem', 'align-items': 'center' } }, ico(i), h('span', {}, tr(t))))), { classe: 'petit' });
 
@@ -82,7 +84,7 @@ function attente(lent = false) {
 }
 function bandeau() { $('.perdu')?.remove(); if (etat !== 'ok' && inscrit && v) $('.haut, .ligne-temps')?.after(h('div.perdu', { role: 'status' }, ico('roue'), tr('Connexion perdue, je la rétablis…'))); if (ardoise) ardoise.bloque = etat !== 'ok' || !!v?.sablier?.pause; }
 
-let suivre = false;
+let suivre = false, indicesVus = 0;
 function recevoir(m) {
   if (m.t === 'refus') {
     const t = tr({ complet: txt('La partie est complète : douze joueurs, c’est le maximum.'), finie: txt('Cette partie est terminée.'), retire: txt('Tu as été retiré·e de la partie.') }[m.raison] || txt('Impossible de rejoindre cette partie.'));
@@ -135,7 +137,7 @@ function nettoyer() { ardoise?.detruire(); ardoise = null; vitrine?.detruire(); 
 function rendre() {
   const t = v.tour, k = [v.phase, t?.n, t?.genre, v.role, v.mode, v.phase === 'defi' && v.nTrouves !== undefined ? v.iMot : ''].join('/');
   if (k === cle) { maj(); return; }
-  nettoyer(); cle = k; document.querySelectorAll('dialog.feuillet').forEach((d) => d.fermer?.()); traitsRecus = v.phase === 'dessin' || v.phase === 'defi' ? traitsRecus : null;
+  nettoyer(); cle = k; indicesVus = v.indices?.length || 0; document.querySelectorAll('dialog.feuillet').forEach((d) => d.fermer?.()); traitsRecus = v.phase === 'dessin' || v.phase === 'defi' ? traitsRecus : null;
   ({ salon, plateau, choix: v.role === 'artiste' ? cartes : plateau, dessin: v.role === 'artiste' ? dessin : public_, defi: v.role === 'artiste' ? dessin : public_, vote, resultat, podium })[v.phase]?.(); maj(); bandeau();
 }
 function maj() {
@@ -147,12 +149,14 @@ function maj() {
   const tb = $('.taches-n'); if (tb) { tb.textContent = v.taches ? trn(v.taches, 'Encore {n} tache à lancer', 'Encore {n} taches à lancer') : tr('Plus d’encre ! Encourage ton équipe.'); document.querySelectorAll('.taches .btn').forEach((b) => { b.disabled = !v.taches; }); }
   const pr = $('.b-pret'); if (pr && v.pret) { pr.disabled = true; pr.querySelector('span:last-child').textContent = tr('On attend les autres…'); }
   document.querySelectorAll('.b-vote').forEach((b) => { b.disabled = v.monVote !== null && v.monVote !== undefined; if (+b.dataset.eq === v.monVote) b.querySelector('span:last-child').textContent = tr('Voté : {eq}', { eq: nomEq(v.monVote) }); });
+  const zi = $('.indices-g'), n = v.indices?.length || 0; if (zi) zi.replaceChildren(...(v.indices || []).map((x) => h('li', {}, x)));
+  if (n > indicesVus) { jouer('bravo'); if (v.role === 'artiste') { vibrer(30); avis(tr('Indice affiché : {indice}', { indice: v.indices[n - 1] }), { icone: 'indice', duree: 4 }); } } indicesVus = n;
   battre();
 }
 function temps() { digital = new Digital(); ptsEl = h('div.sab-points', {}, h('b'), h('span')); ptsEl.v = undefined; }
 function battre() {
   if (!digital || !v?.sablier) return; const s = v.sablier, r = Math.max(0, s.pause ? s.reste : s.reste - (performance.now() - vRecue) / 1000); digital.montrer(r); digital.el.classList.toggle('presse', r <= 10); digital.el.classList.toggle('bientot', r <= 30);
-  ptsEl.hidden = s.base === null; if (s.base !== null) { const n = s.base + bonusVitesse(r, s.duree); if (n !== ptsEl.v) { if (ptsEl.v !== undefined && n < ptsEl.v) { ptsEl.classList.remove('fond'); void ptsEl.offsetWidth; ptsEl.classList.add('fond'); } ptsEl.v = n; ptsEl.firstChild.textContent = n; ptsEl.lastChild.textContent = trn(n, 'point', 'points'); } }
+  ptsEl.hidden = s.base === null; if (s.base !== null) { const n = pointsEnJeu(s.base, r, s.duree, s.indices); if (n !== ptsEl.v) { if (ptsEl.v !== undefined && n < ptsEl.v) { ptsEl.classList.remove('fond'); void ptsEl.offsetWidth; ptsEl.classList.add('fond'); } ptsEl.v = n; ptsEl.firstChild.textContent = n; ptsEl.lastChild.textContent = trn(n, 'point', 'points'); } }
   const c = Math.ceil(r); if (c !== tic) { tic = c; if (!s.pause && c <= 10 && c > 0 && v.role === 'artiste') { jouer(c % 2 ? 'tic' : 'tac'); if (c <= 5) vibrer(25); } }
 }
 setInterval(battre, 200);
@@ -210,7 +214,7 @@ function public_() {
   const t = v.tour, d = t.genre === 'defi' && DEFIS[t.defi]; temps(); const concours = d && d.type === 'concours';
   const titre = d ? (concours ? tr('Admire les artistes') : tr('Regarde le dessin de ton équipe')) : v.role === 'devin' ? tr('Devine à voix haute !') : tr('{nom} dessine', { nom: t.dessinateur });
   const texte = d ? (concours ? v.mot : tr('Crie ta réponse dès que tu sais. La première équipe qui trouve gagne.')) : v.role === 'devin' ? tr('Tous les yeux sur le grand écran. Dis tout ce qui te passe par la tête.') : tr('Ce n’est pas ton tour : chut, mais tu peux réagir.');
-  app.replaceChildren(haut(), h('div.page', {}, h('div.temps-g', {}, digital.el, ptsEl), h('section.carton', {}, h('h2', {}, titre), h('p', {}, d?.type === 'rafale' ? tr('Un maximum de mots en 75 secondes. Crie tes réponses !') : texte)),
+  app.replaceChildren(haut(), h('div.page', {}, h('div.temps-g', {}, digital.el, ptsEl), h('section.carton', {}, h('h2', {}, titre), h('p', {}, d?.type === 'rafale' ? tr('Un maximum de mots en 75 secondes. Crie tes réponses !') : texte), h('ol.indices-g')),
     d?.encre && h('section.carton', {}, h('h2', { style: { 'font-size': '1.5rem' } }, tr('Lance une tache')), h('p.taches-n'), h('div.taches', {}, v.adversaires.map((eq) => bouton(tr('Sur {eq}', { eq: nomEq(eq) }), () => { envoyer({ t: 'tache', eq }); vibrer(40); }, { classe: 'equipe', style: `--c:${EQUIPES[eq].couleur};--ff:${EQUIPES[eq].fonce};--e:${EQUIPES[eq].encre}`, icone: 'tache', son: 'splash' })))), reactions()));
 }
 function vote() {
@@ -221,7 +225,7 @@ function resultat() {
   const r = v.resultat, moiEq = v.moi.equipe, gain = r.gains?.[moiEq] || 0, art = v.role === 'artiste'; if (gain) { jouer('youpi'); vibrer([60, 40, 60, 40, 200]); }
   const titre = r.genre === 'rafale' ? tr('Fin de la rafale') : r.genre === 'concours' ? tr('Le public a parlé') : r.gagnante === null ? tr({ temps: txt('Temps écoulé'), abandon: txt('Mine cassée'), passe: txt('Tour passé') }[r.genre]) : r.gagnante === moiEq ? tr('Bien joué !') : tr('{eq} marquent', { eq: nomEq(r.gagnante) });
   const g = r.gagnante !== null && r.gagnante !== undefined ? r.gagnante : null, total = g !== null ? r.gains?.[g] || 0 : 0;
-  app.replaceChildren(haut(), h('div.page', {}, h('section.carton', { class: g !== null ? 'moi' : '', style: g !== null ? styleEq(g) : {} }, h('h2', {}, titre), v.mot && h('div.mot-fin', {}, v.mot), (gain || total) > 0 && h('div.plus-pts', {}, `+${gain || total}`), r.details?.length > 0 && h('div.add', {}, r.details.map((x) => h('span', {}, h('b', {}, x.pts), ` ${enPhrase(tr(x.quoi))}`)))),
+  app.replaceChildren(haut(), h('div.page', {}, h('section.carton', { class: g !== null ? 'moi' : '', style: g !== null ? styleEq(g) : {} }, h('h2', {}, titre), v.mot && h('div.mot-fin', {}, v.mot), (gain || total) > 0 && h('div.plus-pts', {}, `+${gain || total}`), r.details?.length > 0 && h('div.add', {}, r.details.map((x) => h('span', {}, h('b', {}, x.pts < 0 ? `−${-x.pts}` : x.pts), ` ${enPhrase(tr(x.quoi))}`)))),
     art && bouton(tr('Continuer'), () => envoyer({ t: 'suite' }), { classe: 'gomme large' }), v.peutAnnuler && bouton(tr('Oups, ce n’était pas trouvé'), () => envoyer({ t: 'annuler' }), { classe: 'papier', icone: 'annuler' }), !art && reactions()));
 }
 function podium() {

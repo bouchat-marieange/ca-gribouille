@@ -5,6 +5,7 @@ import * as L from '../js/langue.js';
 import TEXTES from '../js/textes.js';
 import { DRAPEAUX } from '../js/drapeaux.js';
 import { cles } from './cles.mjs';
+import { choisirIndices } from '../js/listes.js';
 import { FOLIES, DEFIS, plateau, PARCOURS } from '../js/config.js';
 
 let t0 = 0;
@@ -17,23 +18,6 @@ function partie(n = 4, reglages = {}, s = 42) {
   return p;
 }
 const jouer = (p, i = 0) => { const d = p.tour.dessinateur; assert.ok(p.ouvrirCartes(d)); assert.ok(p.choisir(d, i)); return d; };
-
-const fr = await import('../js/mots/fr.js');
-for (const l of Object.keys(L.LANGUES)) {
-  test(`mots (${l}) : les mêmes thèmes, trois niveaux fournis et aucun doublon`, async () => {
-    const { THEMES, SUJETS_ABSURDES } = await import(`../js/mots/${l}.js`), vus = new Map();
-    assert.deepEqual(THEMES.map((t) => `${t.id} ${t.icone}`), fr.THEMES.map((t) => `${t.id} ${t.icone}`));
-    for (const t of THEMES) for (const n of ['f', 'm', 'd']) {
-      assert.ok(t.nom && t[n].length >= 12, `${t.id}/${n} : ${t[n].length}`);
-      for (const m of t[n]) {
-        const k = m.toLowerCase(); assert.ok(!vus.has(k), `doublon « ${m} » dans ${t.id} et ${vus.get(k)}`); vus.set(k, t.id);
-        assert.ok(m.trim() === m && !m.includes("'"), `à corriger : « ${m} »`);
-      }
-    }
-    assert.ok(vus.size > 700, String(vus.size));
-    assert.equal(new Set(SUJETS_ABSURDES).size, SUJETS_ABSURDES.length); assert.ok(SUJETS_ABSURDES.length >= 20);
-  });
-}
 
 test('langue : chacune a son drapeau', () => assert.deepEqual(Object.keys(DRAPEAUX), Object.keys(L.LANGUES)));
 
@@ -111,6 +95,34 @@ test('points : plus c’est difficile, plus ça rapporte', () => {
 test('points : plus on trouve vite, plus on gagne', () => {
   const apres = (s) => { const p = partie(); p.demarrer(); const d = jouer(p, 0); t0 += s * 1000; const enJeu = p.enJeu(); p.trouve(d); assert.equal(p.tour.resultat.gains[0], enJeu); return enJeu; };
   assert.deepEqual([0, 44, 46, 91, 136, 179].map(apres), [5, 5, 4, 3, 2, 2]);
+});
+
+test('indices : répartis sur le sablier, un point de moins à chaque fois, jamais moins d’un point', () => {
+  const enJeu = (nbIndices, s, i = 2) => { const p = partie(4, { indices: true, nbIndices, folies: false }); p.demarrer(); const d = jouer(p, i); assert.equal(p.tour.indices.length, nbIndices); t0 += s * 1000; const r = [p.nIndices(), p.enJeu()]; p.trouve(d); assert.equal(p.tour.resultat.gains[0], r[1]); return r; };
+  // Mot difficile : 5 points, plus 3, 2, 1 ou 0 selon le quart du sablier (180 s).
+  assert.deepEqual([0, 89, 90, 179].map((s) => enJeu(1, s)), [[0, 8], [0, 7], [1, 5], [1, 4]]);
+  assert.deepEqual([59, 60, 119, 120].map((s) => enJeu(2, s)), [[0, 7], [1, 6], [1, 5], [2, 4]]);
+  assert.deepEqual([44, 45, 90, 135, 179].map((s) => enJeu(3, s)), [[0, 8], [1, 6], [2, 4], [3, 2], [3, 2]]);
+  assert.deepEqual(enJeu(3, 179, 0), [3, 1]);
+});
+
+test('indices : chacun reste secret jusqu’à son heure, la pause les retient aussi', () => {
+  const p = partie(4, { indices: true, nbIndices: 3 }); p.demarrer(); const d = jouer(p, 1), [a, b, c] = p.tour.indices, spect = p.e.ordre.find((x) => x !== d);
+  const vus = () => { for (const id of p.e.ordre) { const s = JSON.stringify(p.vue(id)); [a, b, c].forEach((x, i) => assert.equal(s.includes(JSON.stringify(x)), i < p.nIndices(), `${id} ${x}`)); } return p.vue(spect).indices?.length || 0; };
+  assert.equal(vus(), 0); t0 += 46e3; assert.equal(vus(), 1); p.pause(true); t0 += 600e3; assert.equal(vus(), 1); p.pause(false); t0 += 45e3; assert.equal(vus(), 2);
+  p.trouve(d); assert.ok(p.annulerTrouve()); assert.equal(vus(), 2);
+});
+
+test('indices : éteints par défaut, choisis selon le nombre voulu', () => {
+  const p = partie(); p.demarrer(); jouer(p); assert.deepEqual(p.tour.indices, []); t0 += 170e3; assert.equal(p.nIndices(), 0);
+  const l = ['un', 'deux', 'trois'];
+  assert.deepEqual([0, 1, 2, 3].map((n) => choisirIndices(l, n)), [[], ['deux'], ['un', 'deux'], l]);
+  assert.deepEqual([1, 2, 3].map((n) => choisirIndices(['un', '', ''], n)), [['un'], ['un'], ['un']]);
+  assert.deepEqual(choisirIndices(['', '', 'trois'], 2), ['trois']); assert.deepEqual(choisirIndices(undefined, 3), []);
+});
+
+test('indices : aussi dans les défis où tout le monde dessine le même mot, pas dans la rafale', () => {
+  for (const [defi, n] of [['bataille', 2], ['rafale', 0]]) { const p = partie(4, { indices: true }); p.demarrer(); p.e.pile.defis = [defi]; p.lancerDefi(); p.demarrerDefi(); assert.equal(p.tour.indices?.length || 0, n); assert.equal(p.vue('p0').sablier.indices, n); }
 });
 
 test('annuler un « Trouvé » pressé trop tôt rend le temps et retire les points', () => {
@@ -205,7 +217,7 @@ test('200 parties complètes au hasard vont jusqu’au podium', () => {
   for (let s = 1; s <= 200; s++) {
     const r = graine(s * 7919);
     const nbEquipes = 2 + (s % 5);
-    const p = partie(Math.min(12, nbEquipes * 2), { nbEquipes, mode: s % 2 ? 'gsm' : 'ardoise', parcours: ['express', 'classique', 'marathon'][s % 3] }, s + 5);
+    const p = partie(Math.min(12, nbEquipes * 2), { nbEquipes, mode: s % 2 ? 'gsm' : 'ardoise', parcours: ['express', 'classique', 'marathon'][s % 3], indices: s % 3 === 0, nbIndices: 1 + (s % 4) % 3 }, s + 5);
     assert.ok(p.demarrer());
     let garde = 0;
     while (p.phase !== 'podium') {

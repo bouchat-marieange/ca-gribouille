@@ -1,7 +1,10 @@
 // La langue du jeu. Dans le code, tous les textes sont écrits en français ; tr() en donne la traduction.
 //   js/textes.js    : les textes de l'interface, une ligne par phrase, avec ses traductions.
-//   js/mots/xx.js   : les mots à dessiner de chaque langue (chargés seulement si on en a besoin).
+//   js/themes.js    : les catégories et leurs noms.
+//   js/mots/xx.js   : les mots à dessiner de chaque langue, avec leurs indices (chargés par le grand écran seulement).
 import { EQUIPES } from './config.js';
+import { CATEGORIES } from './themes.js';
+import { lireBanque } from './listes.js';
 import TEXTES from './textes.js';
 
 export const LANGUES = {
@@ -13,6 +16,8 @@ export const LANGUES = {
 };
 export const COLONNES = ['en', 'nl', 'de', 'es']; // ordre des traductions dans textes.js
 
+const doc = globalThis.document, GSM = !!doc?.body?.classList.contains('gsm');
+
 // Ces trois valeurs suivent la langue choisie : les modules qui les importent voient toujours la bonne.
 export let langue = 'fr', THEMES = [], SUJETS_ABSURDES = [];
 
@@ -20,15 +25,18 @@ export let langue = 'fr', THEMES = [], SUJETS_ABSURDES = [];
 let demande = 0;
 export async function changerLangue(l) {
   if (!Object.hasOwn(LANGUES, l)) l = 'fr';
-  const n = ++demande, mots = await import(`./mots/${l}.js`);
+  const n = ++demande, mots = GSM ? null : await import(`./mots/${l}.js`);
   if (n !== demande) return false;
-  ({ THEMES, SUJETS_ABSURDES } = mots); langue = l;
+  const banque = mots ? lireBanque(mots.default) : {}; SUJETS_ABSURDES = mots?.SUJETS_ABSURDES || [];
+  THEMES = CATEGORIES.map((c) => ({ id: c.id, groupe: c.groupe, icone: c.icone, nom: c.noms[l], ...banque[c.id] })); langue = l;
   if (globalThis.document) document.documentElement.lang = l;
   return true;
 }
 
 const remplir = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)) : s);
-export const tr = (s, v) => remplir((langue !== 'fr' && TEXTES[s]?.[COLONNES.indexOf(langue)]) || s, v);
+// En français, la ponctuation double reste collée à son mot, même en fin de ligne.
+const insecables = (s) => (langue === 'fr' ? s.replace(/« /g, '«\u00a0').replace(/ ([»?!:;])/g, '\u00a0$1') : s);
+export const tr = (s, v) => insecables(remplir((langue !== 'fr' && TEXTES[s]?.[COLONNES.indexOf(langue)]) || s, v));
 // Singulier ou pluriel : zéro est singulier en français, pluriel ailleurs.
 export const trn = (n, un, plusieurs, v) => tr((langue === 'fr' ? n > 1 : n !== 1) ? plusieurs : un, { n, ...v });
 export const txt = (s) => s; // marque un texte rangé dans une liste et traduit plus tard
@@ -44,7 +52,6 @@ export const themeDe = (id) => THEMES.find((x) => x.id === id);
 // ---------- langue de départ et choix retenu ----------
 // Grand écran : adresse (?l=nl), dernier choix, puis langue du navigateur.
 // GSM : son propre choix d'abord, sinon il suit le grand écran.
-const doc = globalThis.document, GSM = !!doc?.body?.classList.contains('gsm');
 const params = new URLSearchParams(doc ? location.search : '');
 const CLE = GSM ? `cg-${(params.get('moi') || '').replace(/\W/g, '')}-langue-gsm` : 'cg-langue';
 export function choixRetenu() { try { const l = localStorage.getItem(CLE); return Object.hasOwn(LANGUES, l) ? l : null; } catch { return null; } }

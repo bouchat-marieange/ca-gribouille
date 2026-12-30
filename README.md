@@ -37,7 +37,7 @@ Une case folie rapporte un point de plus. Un tremplin fait avancer de deux cases
 
 ## Choisir la langue
 
-Le jeu existe en français, anglais, néerlandais, allemand et espagnol. La langue se choisit sur l'écran titre, avec le globe pendant que les joueurs arrivent, ou dans la roue crantée entre deux tours.
+Le jeu existe en français, anglais, néerlandais, allemand et espagnol, chacune avec son drapeau (dessiné dans `js/drapeaux.js`). La langue se choisit sur l'écran titre, avec le globe pendant que les joueurs arrivent, ou dans la roue crantée entre deux tours.
 
 - La langue du grand écran est celle des mots à dessiner, du tutoriel et de la voix du crayon. Les listes de mots sont adaptées à chaque langue, avec ses propres chansons et expressions.
 - Chaque GSM suit le grand écran. Avec le globe, chacun peut mettre les menus de son GSM dans une autre langue ; les mots à dessiner restent les mêmes pour toute la partie.

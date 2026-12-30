@@ -84,6 +84,12 @@ input[type=range]:active::-webkit-slider-thumb { transform: scale(1.15, .9); }
 .piste[aria-checked=true] .disque { animation: tourne 3s linear infinite; }
 @keyframes tourne { to { rotate: 1turn; } }
 
+/* Drapeaux des langues : ils flottent quand on les vise ou quand on les choisit */
+.drapeau { display: block; flex: none; width: 3.2rem; } .drapeau svg { display: block; width: 100%; overflow: visible; transform-origin: 8% 50%; }
+.choix .drapeau { margin-bottom: .3em; }
+button:hover > .drapeau svg, button:focus-visible > .drapeau svg { animation: flotte .7s ease-in-out infinite; } [aria-checked=true] > .drapeau svg { animation: flotte .7s ease-in-out 3; }
+@keyframes flotte { 25% { transform: skewY(7deg) scaleX(.95); } 75% { transform: skewY(-7deg) scaleX(1.03); } }
+
 /* Afficheur digital */
 .digital { background: #17151F; border-radius: .45em; padding: .28em .5em; box-shadow: 0 0 0 .14em #6E4A1E, 0 0 0 .32em #C98A3C, 0 .5em 0 .25em rgba(60, 34, 5, .35); }
 .digital svg { display: block; height: 1em; width: auto; margin: auto; }

@@ -1,6 +1,7 @@
 // Le haut-parleur (volumes et choix de la musique) et la langue, communs au grand écran et au GSM.
 import { h, feuillet, choix, avis, curseur, interrupteur, ico, pastille } from './ui.js';
 import { LANGUES, langue, changerLangue, retenir, tr } from './langue.js';
+import { dessinDrapeau } from './drapeaux.js';
 import { son, regler, jouer, PISTES, lancerMusique, voixDisponible } from './son.js';
 
 const pct = (v) => (v ? `${v} %` : tr('Coupé'));
@@ -28,10 +29,11 @@ function majBoutonsSon() { const coupe = son.muet || (!son.musique && !son.bruit
 async function prendre(l, suite, suivi) {
   try { if (!(await changerLangue(l || suivi))) return; retenir(l); jouer('coucou'); suite?.(l); } catch { avis(tr('Impossible de charger cette langue. Vérifie la connexion.'), { icone: 'globe' }); }
 }
-export const choixLangue = (suite) => { const e = choix(Object.entries(LANGUES).map(([v, x]) => ({ v, t: x.nom })), langue, (l) => prendre(l, suite), { nom: tr('Langue') }); e.classList.add('langues'); return e; };
+const drapeau = (l) => h('span.drapeau', { html: dessinDrapeau(l) });
+export const choixLangue = (suite) => { const e = choix(Object.entries(LANGUES).map(([v, x]) => ({ v, t: x.nom, image: drapeau(v) })), langue, (l) => prendre(l, suite), { nom: tr('Langue') }); e.classList.add('langues'); return e; };
 export function boutonLangue(suite, { suivi = null, retenu = langue } = {}) {
   return pastille('globe', tr('Langue'), () => {
-    const actif = suivi && !retenu ? null : langue, un = (l, nom, salut) => h('button.piste.langue', { type: 'button', role: 'radio', 'aria-checked': String(l === actif), lang: l, onclick: () => { f.fermer(); setTimeout(() => prendre(l, suite, suivi), 180); } }, h('span', {}, h('b', {}, nom), h('small', {}, salut)));
+    const actif = suivi && !retenu ? null : langue, un = (l, nom, salut) => h('button.piste.langue', { type: 'button', role: 'radio', 'aria-checked': String(l === actif), lang: l, onclick: () => { f.fermer(); setTimeout(() => prendre(l, suite, suivi), 180); } }, drapeau(l || suivi), h('span', {}, h('b', {}, nom), h('small', {}, salut)));
     const f = feuillet(tr('Langue'), h('div.pistes', { role: 'radiogroup', 'aria-label': tr('Langue') }, suivi && un(null, tr('Comme le grand écran'), LANGUES[suivi].nom), Object.entries(LANGUES).map(([l, x]) => un(l, x.nom, x.salut))), { classe: 'petit' });
   });
 }

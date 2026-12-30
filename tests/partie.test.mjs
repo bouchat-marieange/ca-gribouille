@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { Partie } from '../js/partie.js';
 import * as L from '../js/langue.js';
 import TEXTES from '../js/textes.js';
+import { DRAPEAUX } from '../js/drapeaux.js';
 import { cles } from './cles.mjs';
 import { FOLIES, DEFIS, plateau, PARCOURS } from '../js/config.js';
 
@@ -33,6 +34,8 @@ for (const l of Object.keys(L.LANGUES)) {
     assert.equal(new Set(SUJETS_ABSURDES).size, SUJETS_ABSURDES.length); assert.ok(SUJETS_ABSURDES.length >= 20);
   });
 }
+
+test('langue : chacune a son drapeau', () => assert.deepEqual(Object.keys(DRAPEAUX), Object.keys(L.LANGUES)));
 
 test('textes : tout ce qui s’affiche est traduit dans les quatre autres langues', () => {
   const c = cles(), trous = (s) => (s.match(/\{\w+\}/g) || []).filter((x) => x !== '{ord}').sort().join();

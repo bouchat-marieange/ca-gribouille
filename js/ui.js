@@ -38,7 +38,7 @@ export function interrupteur(texte, valeur, change, aide) {
 export function choix(options, valeur, change, { nom = '' } = {}) {
   const e = h('div.choix', { role: 'radiogroup', 'aria-label': nom });
   const maj = () => [...e.children].forEach((b) => b.setAttribute('aria-checked', String(b.dataset.v === String(valeur))));
-  for (const o of options) e.append(h('button', { type: 'button', role: 'radio', 'data-v': o.v, title: o.titre, onclick: () => { valeur = o.v; maj(); jouer('clic'); change(o.v); } }, o.i && ico(o.i), h('span', {}, o.t), o.s && h('small', {}, o.s)));
+  for (const o of options) e.append(h('button', { type: 'button', role: 'radio', 'data-v': o.v, title: o.titre, onclick: () => { valeur = o.v; maj(); jouer('clic'); change(o.v); } }, o.image || (o.i && ico(o.i)), h('span', {}, o.t), o.s && h('small', {}, o.s)));
   maj(); e.definir = (v) => { valeur = v; maj(); };
   return e;
 }

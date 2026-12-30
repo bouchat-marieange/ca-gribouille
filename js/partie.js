@@ -3,7 +3,7 @@ import {
   EQUIPES, NIVEAUX, REGLAGES, PARCOURS, FOLIES, DEFIS, MAX_JOUEURS, plateau,
   BONUS_FOLIE, bonusVitesse, SAUT_TREMPLIN, POINTS_CONCOURS, MAX_RAFALE, TACHES_PAR_JOUEUR,
 } from './config.js';
-import { THEMES, SUJETS_ABSURDES } from './mots.js';
+import { THEMES, SUJETS_ABSURDES, themeDe, txt } from './langue.js';
 
 const ALPHABET = 'ACDEFGHJKLMNPRSTUVWXYZ'; // sans B, I, O, Q : trop proches d'un chiffre ou d'une autre lettre
 export function nouveauCode(rng = Math.random) {
@@ -12,7 +12,7 @@ export function nouveauCode(rng = Math.random) {
   return s;
 }
 
-const themeParId = Object.fromEntries(THEMES.map((t) => [t.id, t]));
+const QUOI = { f: txt('Mot facile'), m: txt('Mot moyen'), d: txt('Mot difficile') };
 const statsVides = () => ({ dessines: 0, trouves: 0, difficiles: 0, eclair: null, encre: 0, votes: 0, reactions: 0, taches: 0, rates: 0 });
 
 export class Partie {
@@ -115,12 +115,12 @@ export class Partie {
   }
   nommerEquipe(eq, nom) { if (this.e.equipes[eq]) this.e.equipes[eq].nom = nettoieNom(nom, 22) || EQUIPES[eq].nom; }
   peutDemarrer() {
-    if (this.e.phase !== 'salon') return { ok: false, raison: 'La partie a déjà commencé.' };
+    if (this.e.phase !== 'salon') return { ok: false, raison: txt('La partie a déjà commencé.') };
     const vides = this.e.equipes.filter((q) => this.membres(q.id).length === 0);
-    if (this.e.ordre.length < 2) return { ok: false, raison: 'Il faut au moins deux GSM connectés.' };
-    if (vides.length) return { ok: false, raison: vides.length > 1 ? 'Il reste des équipes vides.' : `Il manque quelqu’un chez ${vides[0].nom}.` };
+    if (this.e.ordre.length < 2) return { ok: false, raison: txt('Il faut au moins deux GSM connectés.') };
+    if (vides.length) return { ok: false, raison: vides.length > 1 ? txt('Il reste des équipes vides.') : txt('Il manque quelqu’un chez {eq}.'), eq: vides[0].id };
     const seuls = this.e.equipes.filter((q) => this.membres(q.id).length === 1);
-    return { ok: true, avis: seuls.length ? 'Certaines équipes n’ont qu’un GSM : prévoyez quelqu’un à côté pour deviner.' : null };
+    return { ok: true, avis: seuls.length ? txt('Certaines équipes n’ont qu’un GSM : prévoyez quelqu’un à côté pour deviner.') : null };
   }
   demarrer() {
     if (!this.peutDemarrer().ok) return false;
@@ -130,6 +130,12 @@ export class Partie {
     for (const pid of this.e.ordre) this.e.joueurs[pid].stats = statsVides();
     this.preparerTour();
     return true;
+  }
+
+  // Change la langue des mots. Un défi pas encore commencé reçoit un nouveau mot, dans la nouvelle langue.
+  parler(langue) {
+    this.e.reglages.langue = langue;
+    if (this.e.phase === 'plateau' && this.e.tour.genre === 'defi') this.preparerDefi(this.e.tour.defi);
   }
 
   // ---------- tours ----------
@@ -191,7 +197,7 @@ export class Partie {
     return l.length ? l : THEMES;
   }
   tirerMot(theme, niveau) {
-    const tous = themeParId[theme][niveau];
+    const tous = themeDe(theme)[niveau];
     let libres = tous.filter((m) => !this.e.utilises.includes(m));
     if (!libres.length) { this.e.utilises = this.e.utilises.filter((m) => !tous.includes(m)); libres = tous; }
     const m = this.pioche(libres);
@@ -437,10 +443,10 @@ export class Partie {
   // Ce que le mot rapporte s'il est trouvé maintenant
   detailPoints() {
     const t = this.e.tour;
-    const l = [{ quoi: `Mot ${NIVEAUX[t.niveau].nom.toLowerCase()}`, pts: t.points }];
+    const l = [{ quoi: QUOI[t.niveau], pts: t.points }];
     const v = bonusVitesse(this.reste(), t.duree);
-    if (v) l.push({ quoi: 'Bonus vitesse', pts: v });
-    if (t.folie) l.push({ quoi: 'Bonus folie', pts: BONUS_FOLIE });
+    if (v) l.push({ quoi: txt('Bonus vitesse'), pts: v });
+    if (t.folie) l.push({ quoi: txt('Bonus folie'), pts: BONUS_FOLIE });
     return l;
   }
   enJeu() {
@@ -499,19 +505,18 @@ export class Partie {
     const js = this.e.ordre.map((p) => this.e.joueurs[p]);
     const pris = new Set();
     const liste = [];
-    const donner = (id, titre, val, texte, min = false) => {
+    const donner = (id, val, min = false) => {
       const c = js.filter((j) => !pris.has(j.id) && val(j) !== null && val(j) > 0).sort((a, b) => (min ? val(a) - val(b) : val(b) - val(a)))[0];
-      if (c) { pris.add(c.id); liste.push({ id, titre, joueur: c.id, texte: texte(val(c)) }); }
+      if (c) { pris.add(c.id); liste.push({ id, joueur: c.id, n: Math.max(1, Math.round(val(c))) }); }
     };
-    const s = (n) => (n > 1 ? 's' : '');
-    donner('picasso', 'Pinceau d’or', (j) => j.stats.trouves, (n) => `${n} mot${s(n)} deviné${s(n)} grâce à ses dessins`);
-    donner('eclair', 'Main éclair', (j) => j.stats.eclair, (n) => `Un mot trouvé en ${Math.max(1, Math.round(n))} secondes`, true);
-    donner('brule', 'Tête brûlée', (j) => j.stats.difficiles, (n) => `${n} mot${s(n)} difficile${s(n)} réussi${s(n)}`);
-    donner('musee', 'Coqueluche du public', (j) => j.stats.votes, (n) => `${n} vote${s(n)} au concours d’art`);
-    donner('encre', 'Lanceur de taches', (j) => j.stats.taches, (n) => `${n} tache${s(n)} d’encre envoyée${s(n)}`);
-    donner('gribouille', 'Gribouillis sans fin', (j) => Math.round(j.stats.encre / 1000), (n) => `${n} mètre${s(n)} de trait`);
-    donner('public', 'Public en folie', (j) => j.stats.reactions, (n) => `${n} réaction${s(n)} envoyée${s(n)}`);
-    donner('courage', 'Prix du courage', (j) => j.stats.rates, () => 'Des chefs-d’œuvre incompris');
+    donner('picasso', (j) => j.stats.trouves);
+    donner('eclair', (j) => j.stats.eclair, true);
+    donner('brule', (j) => j.stats.difficiles);
+    donner('musee', (j) => j.stats.votes);
+    donner('encre', (j) => j.stats.taches);
+    donner('gribouille', (j) => Math.round(j.stats.encre / 1000));
+    donner('public', (j) => j.stats.reactions);
+    donner('courage', (j) => j.stats.rates);
     return liste;
   }
   rejouer() {
@@ -528,7 +533,7 @@ export class Partie {
     const j = e.joueurs[pid];
     const t = e.tour;
     const v = {
-      phase: e.phase, mode: e.reglages.mode, arrivee: this.arrivee,
+      phase: e.phase, langue: e.reglages.langue, mode: e.reglages.mode, arrivee: this.arrivee,
       moi: j ? { nom: j.nom, equipe: j.equipe, avatar: j.avatar } : null,
       equipes: e.equipes.map((q) => ({ id: q.id, nom: q.nom, score: q.score, membres: this.membres(q.id).map((m) => ({ nom: m.nom, enLigne: m.enLigne, moi: m.id === pid })) })),
       sablier: t && ['dessin', 'defi'].includes(e.phase) ? { reste: this.reste(), duree: t.duree, pause: t.pause, base: this.enJeu() === null ? null : t.points + (t.folie ? BONUS_FOLIE : 0) } : null,
@@ -585,5 +590,3 @@ const somme = (l) => l.reduce((a, d) => a + d.pts, 0);
 export function nettoieNom(nom, max = 14) {
   return String(nom || '').replace(/[<>\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
 }
-export const nomTheme = (id) => themeParId[id]?.nom || '';
-export const themeDe = (id) => themeParId[id];

@@ -106,7 +106,7 @@ export class Monde {
     this.acteurs = new THREE.Group(); this.gScene.add(this.acteurs); this.decorScene(); this.scene.add(this.gScene, this.gPlateau, this.gPodium);
     this.crayon = new Crayon(); this.pions = new Map();
     let avant = performance.now();
-    const boucle = (t) => { requestAnimationFrame(boucle); const dt = Math.min(0.05, (t - avant) / 1000), brut = t - avant; avant = t; this.mesurer(brut); this.image(dt); };
+    const boucle = (t) => { requestAnimationFrame(boucle); const dt = Math.max(0, Math.min(0.05, (t - avant) / 1000)), brut = t - avant; avant = t; this.mesurer(brut); this.image(dt); };
     requestAnimationFrame(boucle);
   }
   // Machine lente : on baisse d'abord la finesse, puis on coupe les ombres.

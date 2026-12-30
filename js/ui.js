@@ -2,6 +2,7 @@
 import { icone } from './icones.js';
 import { jouer } from './son.js';
 import { bonusVitesse } from './config.js';
+import { tr, trn } from './langue.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export function h(tag, attrs, ...enfants) {
@@ -26,7 +27,6 @@ export function bouton(texte, action, { icone: i, classe = '', son = 'clic', tit
 export const pastille = (nomIcone, titre, action, classe = '') => h('button.pastille', { type: 'button', class: classe, 'aria-label': titre, title: titre, onclick: (e) => { jouer('clic'); action(e); } }, ico(nomIcone));
 export const attendre = (s) => new Promise((r) => setTimeout(r, s * 1000));
 export const calme = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-export const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 export const minutes = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 // ---------- interrupteur, choix, curseur ----------
@@ -56,13 +56,13 @@ export function feuillet(titre, contenu, { surFermer, classe = '' } = {}) {
   const avant = document.activeElement;
   const d = h('dialog.feuillet', { class: classe, 'aria-label': titre });
   const fermer = () => { if (!d.isConnected) return; d.classList.add('part'); setTimeout(() => { d.close(); d.remove(); avant?.focus?.(); surFermer?.(); }, 160); };
-  d.append(h('div.feuille', {}, h('header', {}, h('h2', {}, titre), pastille('fermer', 'Fermer', fermer, 'plate')), h('div.feuillet-c', {}, contenu)));
+  d.append(h('div.feuille', {}, h('header', {}, h('h2', {}, titre), pastille('fermer', tr('Fermer'), fermer, 'plate')), h('div.feuillet-c', {}, contenu)));
   d.addEventListener('cancel', (e) => { e.preventDefault(); fermer(); });
   d.addEventListener('pointerdown', (e) => { if (e.target === d) fermer(); });
   document.body.append(d); d.showModal(); jouer('carte');
   d.fermer = fermer; return d;
 }
-export function confirmer(titre, texte, oui, non = 'Annuler') {
+export function confirmer(titre, texte, oui, non = tr('Annuler')) {
   return new Promise((r) => {
     let rep = false;
     const f = feuillet(titre, [h('p', {}, texte), h('div.rang', {}, bouton(non, () => f.fermer(), { classe: 'papier' }), bouton(oui, () => { rep = true; f.fermer(); }, { classe: 'rouge' }))], { classe: 'petit', surFermer: () => r(rep) });
@@ -83,14 +83,14 @@ export class Digital {
   constructor() {
     let x = 0; const morceaux = [], chiffre = () => { morceaux.push(`<g transform="translate(${x} 0)">${Object.entries(FORMES).map(([k, p]) => `<polygon class="seg" data-s="${k}" points="${p}"/>`).join('')}</g>`); x += 31; };
     chiffre(); morceaux.push(`<g class="deux"><rect class="seg on" x="${x}" y="14" width="5.500" height="6"/><rect class="seg on" x="${x}" y="31" width="5.500" height="6"/></g>`); x += 12; chiffre(); chiffre();
-    this.el = h('div.digital', { role: 'timer', 'aria-label': 'Temps restant' });
+    this.el = h('div.digital', { role: 'timer', 'aria-label': tr('Temps restant') });
     this.el.innerHTML = `<svg viewBox="-3 -2 ${x} 54" aria-hidden="true">${morceaux.join('')}</svg>`;
     this.gr = [...this.el.querySelectorAll('g:not(.deux)')];
   }
   montrer(s) {
     const t = minutes(Math.min(599, Math.ceil(s))); if (t === this.t) return; this.t = t;
     [t[0], t[2], t[3]].forEach((c, i) => { for (const p of this.gr[i].children) p.classList.toggle('on', SEG[c].includes(p.dataset.s)); });
-    this.el.setAttribute('aria-label', `Temps restant : ${t}`);
+    this.el.setAttribute('aria-label', `${tr('Temps restant')} ${t}`);
   }
 }
 
@@ -107,7 +107,7 @@ export class Sablier {
       <path d="${VERRE}" class="verre"/><g clip-path="url(#v${n})"><rect class="sable haut" x="30" width="140" height="120"/><path class="creux" d="M30 0 H170 Q100 26 30 0Z"/><rect class="filet" x="98.500" y="126" width="3" height="142"/><path class="sable tas" d="M20 290 Q100 200 180 290Z"/><path class="grumeaux" d="M99 150v4M101 172v4M99 196v4M101 220v4M99 244v4"/></g>
       <path class="reflet" d="M58 42c2 34 8 52 24 68M60 250c1-22 5-38 15-52"/><path d="${VERRE}" class="contour"/>${points ? grad : ''}
       <rect class="bois" x="24" y="8" width="152" height="20" rx="7"/><rect class="bois" x="24" y="264" width="152" height="20" rx="7"/></svg>` });
-    this.pts = h('b', {}, '0'); this.mot = h('span', {}, 'points');
+    this.pts = h('b', {}, '0'); this.mot = h('span', {}, tr('points'));
     this.points = h('div.sab-points', {}, this.pts, this.mot);
     this.el.append(h('div.sab-cadre', {}, cadre, this.digital.el)); if (points) this.el.append(this.points);
     this.haut = cadre.querySelector('.haut'); this.creux = cadre.querySelector('.creux'); this.tas = cadre.querySelector('.tas'); this.avecPoints = points;
@@ -123,6 +123,6 @@ export class Sablier {
     this.points.hidden = base === null || base === undefined;
     if (this.points.hidden) return;
     const v = base + bonusVitesse(reste, duree);
-    if (v !== this.v) { if (this.v !== undefined && v < this.v) { this.points.classList.remove('fond'); void this.points.offsetWidth; this.points.classList.add('fond'); this.surFonte?.(v); } this.v = v; this.pts.textContent = v; this.mot.textContent = v > 1 ? 'points en jeu' : 'point en jeu'; }
+    if (v !== this.v) { if (this.v !== undefined && v < this.v) { this.points.classList.remove('fond'); void this.points.offsetWidth; this.points.classList.add('fond'); this.surFonte?.(v); } this.v = v; this.pts.textContent = v; this.mot.textContent = trn(v, 'point en jeu', 'points en jeu'); }
   }
 }

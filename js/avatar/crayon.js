@@ -88,7 +88,7 @@ export class Crayon {
     this.def = new Deformeur(this.racine, HB + 0.74); this.def.habiller(this.racine);
     this.def.pliX.k = this.def.pliZ.k = 90; this.def.pliX.c = this.def.pliZ.c = 5.5;
     this.oeil = new Ressort(1, 260, 9); this.bouche = new Ressort(1, 260, 9); this.regardX = new Ressort(0, 120, 13); this.regardY = new Ressort(0, 120, 13); this.sourcil = new Ressort(0, 200, 10);
-    this.clin = 2; this.vit = new THREE.Vector3(); this.danseFin = 0; this.prochainGeste = 0; this.visage = 0;
+    this.clin = 2; this.vit = new THREE.Vector3(); this.danseDebut = this.danseFin = 0; this.prochainGeste = 0; this.visage = 0;
     this.tic(0.001);
   }
   parle(oui) { this.parlant = oui; if (oui) this.prochainGeste = 0; else { this.pose = null; } }

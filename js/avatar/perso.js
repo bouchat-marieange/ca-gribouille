@@ -94,7 +94,7 @@ export class Perso {
     souder(this.racine);
     this.def = new Deformeur(this.racine, this.hauteur); this.def.habiller(this.racine);
     this.oeil = new Ressort(1, 260, 9); this.bouche = new Ressort(1, 260, 9); this.regardX = new Ressort(0, 120, 13); this.regardY = new Ressort(0, 120, 13);
-    this.t = Math.random() * 20; this.clin = 1 + Math.random() * 3; this.vol = null; this.danseFin = 0; this.humeurTriste = 0; this.avantPos = null; this.vit = new THREE.Vector3();
+    this.t = Math.random() * 20; this.clin = 1 + Math.random() * 3; this.vol = null; this.danseDebut = this.danseFin = 0; this.humeurTriste = 0; this.avantPos = null; this.vit = new THREE.Vector3();
     this.tic(0.001);
   }
   mat(c, { rug = 0.42, metal = 0, map = null, lum = 0, trans = false, alphaTest = 0, double = false, op = 1, cle = '' } = {}) {

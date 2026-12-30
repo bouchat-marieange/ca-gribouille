@@ -37,7 +37,7 @@ export class Vitrine {
     const fin = () => { if (x0 !== null && bouge < 6) { this.perso?.surprise(); this.surTape?.(); } x0 = null; };
     canvas.addEventListener('pointerup', fin); canvas.addEventListener('pointercancel', () => { x0 = null; });
     let avant = performance.now();
-    const boucle = (t) => { if (this.fini) return; this.raf = requestAnimationFrame(boucle); const dt = Math.min(0.05, (t - avant) / 1000); avant = t; this.image(dt); };
+    const boucle = (t) => { if (this.fini) return; this.raf = requestAnimationFrame(boucle); const dt = Math.max(0, Math.min(0.05, (t - avant) / 1000)); avant = t; this.image(dt); };
     this.raf = requestAnimationFrame(boucle);
   }
   montrer(fiche) {

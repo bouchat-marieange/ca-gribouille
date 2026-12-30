@@ -1,6 +1,7 @@
 // Réglages, équipes, plateau, cartes Folie et défis.
 
-export const NOM_DU_JEU = 'Ça gribouille !';
+export const LOGO = ['Ça', 'gribouille !']; // le titre, sur deux lignes
+export const NOM_DU_JEU = LOGO.join(' ');
 export const MAX_JOUEURS = 12;
 
 export const EQUIPES = [
@@ -19,9 +20,9 @@ export const NIVEAUX = {
 };
 
 export const PARCOURS = {
-  express: { nom: 'Express', cases: 18, duree: 'environ 30 min' },
-  classique: { nom: 'Classique', cases: 30, duree: 'environ 1 h' },
-  marathon: { nom: 'Marathon', cases: 42, duree: 'toute la soirée' },
+  express: { nom: 'Express', cases: 18, duree: '± 30 min' },
+  classique: { nom: 'Classique', cases: 30, duree: '± 1 h' },
+  marathon: { nom: 'Marathon', cases: 42, duree: 'la soirée' },
 };
 
 export const REGLAGES = {
@@ -32,6 +33,7 @@ export const REGLAGES = {
   themes: null,             // null = tous les thèmes
   folies: true,
   defis: true,
+  langue: 'fr',             // langue des mots, choisie sur le grand écran
   montrerTheme: false,      // afficher le thème sur le grand écran sans attendre l'indice
 };
 
@@ -96,6 +98,18 @@ export const DEFIS = {
 export const POINTS_CONCOURS = [4, 2];
 export const MAX_RAFALE = 5;
 export const TACHES_PAR_JOUEUR = 3;
+
+// Remise des prix : phrase au singulier, phrase au pluriel ({n} est le nombre atteint).
+export const PRIX = {
+  picasso: { titre: 'Pinceau d’or', un: '{n} mot deviné grâce à ses dessins', plus: '{n} mots devinés grâce à ses dessins' },
+  eclair: { titre: 'Main éclair', un: 'Un mot trouvé en {n} seconde', plus: 'Un mot trouvé en {n} secondes' },
+  brule: { titre: 'Tête brûlée', un: '{n} mot difficile réussi', plus: '{n} mots difficiles réussis' },
+  musee: { titre: 'Coqueluche du public', un: '{n} vote au concours d’art', plus: '{n} votes au concours d’art' },
+  encre: { titre: 'Lanceur de taches', un: '{n} tache d’encre envoyée', plus: '{n} taches d’encre envoyées' },
+  gribouille: { titre: 'Gribouillis sans fin', un: '{n} mètre de trait', plus: '{n} mètres de trait' },
+  public: { titre: 'Public en folie', un: '{n} réaction envoyée', plus: '{n} réactions envoyées' },
+  courage: { titre: 'Prix du courage', un: 'Des chefs-d’œuvre incompris', plus: 'Des chefs-d’œuvre incompris' },
+};
 
 export const REACTIONS = [
   { id: 'rire', e: '😂' }, { id: 'coeur', e: '😍' }, { id: 'feu', e: '🔥' },

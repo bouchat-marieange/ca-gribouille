@@ -1,6 +1,6 @@
 # Ça gribouille !
 
-Un jeu de dessin en équipe, de 2 à 12 joueurs. Le plateau s'affiche sur un grand écran (ordinateur, télé, projecteur) et chacun joue avec son GSM : personnage 3D, cartes secrètes, dessin au doigt ou au stylet.
+Un jeu de dessin en équipe, de 2 à 12 joueurs. Le plateau s'affiche sur un grand écran (ordinateur, télé, projecteur) et chacun joue avec son GSM : personnage 3D, cartes secrètes, dessin au doigt ou au stylet. Il se joue en français, anglais, néerlandais, allemand ou espagnol.
 
 Le jeu est un site statique : pas d'installation, pas de serveur, pas de droits administrateur. GitHub Pages suffit.
 
@@ -35,11 +35,21 @@ Une case folie rapporte un point de plus. Un tremplin fait avancer de deux cases
 - **GSM déconnecté** : il se reconnecte seul. Sinon, il suffit de scanner à nouveau le code (l'icône QR reste affichée en haut du grand écran).
 - **Ordinateur rechargé** : l'écran titre propose de reprendre la partie.
 
+## Choisir la langue
+
+Le jeu existe en français, anglais, néerlandais, allemand et espagnol. La langue se choisit sur l'écran titre, avec le globe pendant que les joueurs arrivent, ou dans la roue crantée entre deux tours.
+
+- La langue du grand écran est celle des mots à dessiner, du tutoriel et de la voix du crayon. Les listes de mots sont adaptées à chaque langue, avec ses propres chansons et expressions.
+- Chaque GSM suit le grand écran. Avec le globe, chacun peut mettre les menus de son GSM dans une autre langue ; les mots à dessiner restent les mêmes pour toute la partie.
+- Le crayon parle avec les voix installées sur l'ordinateur. S'il n'y en a pas pour la langue choisie, il babille et ses bulles suffisent.
+
 ## Ajouter ou changer des mots
 
-Tout est dans `js/mots.js`. Chaque catégorie a trois listes : `f` (facile), `m` (moyen) et `d` (difficile). Ajoute tes mots en suivant le même format, puis remets le fichier en ligne.
+Chaque langue a son fichier dans le dossier `js/mots` : `fr.js`, `en.js`, `nl.js`, `de.js` et `es.js`. Chaque catégorie a trois listes : `f` (facile), `m` (moyen) et `d` (difficile). Ajoute tes mots en suivant le même format, puis remets le fichier en ligne.
 
 Les durées, les points, les cartes folie et les défis se règlent dans `js/config.js`.
+
+Pour corriger une traduction, ouvre `js/textes.js` : à gauche la phrase française, à droite l'anglais, le néerlandais, l'allemand puis l'espagnol. Ne change que le texte de droite et garde les mots entre accolades, comme `{nom}`.
 
 ## Essayer tout seul
 

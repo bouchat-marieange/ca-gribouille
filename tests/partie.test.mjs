@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Partie } from '../js/partie.js';
-import { THEMES, SUJETS_ABSURDES } from '../js/mots.js';
+import * as L from '../js/langue.js';
+import TEXTES from '../js/textes.js';
+import { cles } from './cles.mjs';
 import { FOLIES, DEFIS, plateau, PARCOURS } from '../js/config.js';
 
 let t0 = 0;
@@ -15,14 +17,47 @@ function partie(n = 4, reglages = {}, s = 42) {
 }
 const jouer = (p, i = 0) => { const d = p.tour.dessinateur; assert.ok(p.ouvrirCartes(d)); assert.ok(p.choisir(d, i)); return d; };
 
-test('mots : chaque thème a trois niveaux fournis et aucun doublon', () => {
-  const vus = new Map();
-  for (const t of THEMES) for (const n of ['f', 'm', 'd']) {
-    assert.ok(t[n].length >= 12, `${t.id}/${n} : ${t[n].length}`);
-    for (const m of t[n]) { assert.ok(!vus.has(m), `doublon « ${m} » dans ${t.id} et ${vus.get(m)}`); vus.set(m, t.id); }
-  }
-  assert.ok(vus.size > 700, String(vus.size));
-  assert.equal(new Set(SUJETS_ABSURDES).size, SUJETS_ABSURDES.length);
+const fr = await import('../js/mots/fr.js');
+for (const l of Object.keys(L.LANGUES)) {
+  test(`mots (${l}) : les mêmes thèmes, trois niveaux fournis et aucun doublon`, async () => {
+    const { THEMES, SUJETS_ABSURDES } = await import(`../js/mots/${l}.js`), vus = new Map();
+    assert.deepEqual(THEMES.map((t) => `${t.id} ${t.icone}`), fr.THEMES.map((t) => `${t.id} ${t.icone}`));
+    for (const t of THEMES) for (const n of ['f', 'm', 'd']) {
+      assert.ok(t.nom && t[n].length >= 12, `${t.id}/${n} : ${t[n].length}`);
+      for (const m of t[n]) {
+        const k = m.toLowerCase(); assert.ok(!vus.has(k), `doublon « ${m} » dans ${t.id} et ${vus.get(k)}`); vus.set(k, t.id);
+        assert.ok(m.trim() === m && !m.includes("'"), `à corriger : « ${m} »`);
+      }
+    }
+    assert.ok(vus.size > 700, String(vus.size));
+    assert.equal(new Set(SUJETS_ABSURDES).size, SUJETS_ABSURDES.length); assert.ok(SUJETS_ABSURDES.length >= 20);
+  });
+}
+
+test('textes : tout ce qui s’affiche est traduit dans les quatre autres langues', () => {
+  const c = cles(), trous = (s) => (s.match(/\{\w+\}/g) || []).filter((x) => x !== '{ord}').sort().join();
+  assert.ok(c.size > 600, String(c.size));
+  assert.deepEqual([...c].filter((s) => !Object.hasOwn(TEXTES, s)), [], 'textes sans traduction');
+  assert.deepEqual(Object.keys(TEXTES).filter((s) => !c.has(s)), [], 'traductions devenues inutiles');
+  for (const [s, l] of Object.entries(TEXTES)) { assert.equal(l.length, L.COLONNES.length, s); for (const x of l) { assert.ok(x, s); assert.equal(trous(x), trous(s), `${s} → ${x}`); } }
+});
+
+test('langue : pluriels, noms d’équipe et mots suivent le choix, sans toucher aux noms personnalisés', async () => {
+  const p = partie(4), mots = (themes) => new Set(themes.flatMap((t) => [...t.f, ...t.m, ...t.d]));
+  assert.equal(L.trn(0, '{n} point', '{n} points'), '0 point');
+  assert.equal(L.nomEquipe(p.e.equipes[0]), 'Les Tomates');
+  p.nommerEquipe(1, 'Les Zouaves');
+  try {
+    for (const l of ['de', 'en', 'nl', 'es']) {
+      await L.changerLangue(l); p.parler(l);
+      assert.equal(p.vue('p0').langue, l);
+      assert.notEqual(L.nomEquipe(p.e.equipes[0]), 'Les Tomates'); assert.equal(L.nomEquipe(p.e.equipes[1]), 'Les Zouaves');
+      const q = partie(4); q.demarrer(); q.ouvrirCartes(q.tour.dessinateur);
+      const banque = mots(L.THEMES); for (const c of q.tour.cartes) assert.ok(banque.has(c.mot), c.mot);
+    }
+    await L.changerLangue('en'); assert.equal(L.trn(0, '{n} point', '{n} points'), '0 points');
+    await L.changerLangue('xx'); assert.equal(L.langue, 'fr');
+  } finally { await L.changerLangue('fr'); }
 });
 
 test('salon : 12 joueurs maximum, équipes équilibrées', () => {

@@ -1,4 +1,5 @@
 // Sons, musiques et voix : tout est fabriqué en direct par le navigateur, aucun fichier audio.
+import { langue, LANGUES } from './langue.js';
 const CLE = 'cg-son';
 export const son = { musique: 0.4, bruitages: 0.8, piste: 'atelier', muet: false, voix: true };
 try { Object.assign(son, JSON.parse(localStorage.getItem(CLE) || '{}')); } catch { /* navigation privée */ }
@@ -242,25 +243,25 @@ export function attenuer(k = 1) { if (ctx) sourdine.gain.setTargetAtTime(k, ctx.
 // ---------- la voix du crayon ----------
 let voix = null, niveauFond = 1;
 function choisirVoix() {
-  const l = globalThis.speechSynthesis?.getVoices?.().filter((v) => /^fr/i.test(v.lang)) || [];
-  const score = (v) => (/natural|neural|premium|enhanced/i.test(v.name) ? 8 : 0) + (/google/i.test(v.name) ? 4 : 0) + (/BE/i.test(v.lang) ? 3 : 0) + (/henri|gerard|thomas|remy|paul/i.test(v.name) ? 2 : 0);
+  const l = globalThis.speechSynthesis?.getVoices?.().filter((v) => v.lang.toLowerCase().startsWith(langue)) || [], region = LANGUES[langue].voix.toLowerCase();
+  const score = (v) => (/natural|neural|premium|enhanced/i.test(v.name) ? 8 : 0) + (/google/i.test(v.name) ? 4 : 0) + (v.lang.replace('_', '-').toLowerCase() === region ? 3 : 0) + (/henri|gerard|thomas|remy|paul|ryan|george|arthur|maarten|ruben|arnaud|conrad|killian|stefan|alvaro|jorge|pablo/i.test(v.name) ? 2 : 0);
   voix = l.sort((a, b) => score(b) - score(a))[0] || null;
 }
 if (globalThis.speechSynthesis) { choisirVoix(); speechSynthesis.addEventListener?.('voiceschanged', choisirVoix); }
-export const voixDisponible = () => !!voix;
+export const voixDisponible = () => { choisirVoix(); return !!voix; };
 export function fondMusical(k) { niveauFond = k; attenuer(k); }
 let parole = 0;
 export function taire() { parole++; globalThis.speechSynthesis?.cancel(); attenuer(niveauFond); }
 
 // Parle et prévient quand ça commence et finit, pour animer la bouche du crayon.
 export function parler(texte, { surDebut, surFin } = {}) {
-  taire();
+  taire(); choisirVoix();
   const moi = ++parole;
   let clos = false;
   const fin = () => { if (clos) return; clos = true; if (moi === parole) { attenuer(niveauFond); surFin?.(); } };
   const duree = 900 + texte.length * 62;
   surDebut?.(); attenuer(niveauFond * 0.35);
-  // Pas de voix française, ou voix refusée par le navigateur : le crayon babille et la bulle fait le travail.
+  // Pas de voix dans cette langue, ou voix refusée par le navigateur : le crayon babille et la bulle fait le travail.
   const babiller = () => { if (son.voix && !son.muet && ctx) { const v = 'aoieu'; const k = Math.min(14, Math.ceil(texte.length / 7)); babil(Array.from({ length: k }, (_, i) => [v[(texte.charCodeAt(i) || 0) % 5], 300 + ((texte.charCodeAt(i * 3) || 7) % 9) * 22, i * 0.12, 0.1]), 1.2, 0.3); } setTimeout(fin, duree); };
   if (!son.voix || son.muet || !voix) { babiller(); return; }
   const u = new SpeechSynthesisUtterance(texte);

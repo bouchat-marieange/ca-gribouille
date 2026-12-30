@@ -11,7 +11,7 @@ export function confettis(couleurs = ['#EE3E32', '#FFC31F', '#3358F4', '#A3D92B'
   for (let i = 0; i < n; i++) { const a = alea(-Math.PI, 0), v = alea(0.3, 1.25) * H * 1.15 * force; grains.push({ x: x * W, y: y * H, vx: Math.cos(a) * v * 0.9, vy: Math.sin(a) * v, r: alea(0, 6.3), vr: alea(-9, 9), t: alea(0.008, 0.017) * H, c: couleurs[i % couleurs.length], f: i % 3, b: alea(0, 6), vie: alea(2.4, 4.4) }); }
   if (actif) return; actif = true; let av = performance.now();
   const pas = (t) => {
-    const dt = Math.min(0.04, (t - av) / 1000); av = t; ctx.clearRect(0, 0, toile.width, toile.height);
+    const dt = Math.max(0, Math.min(0.04, (t - av) / 1000)); av = t; ctx.clearRect(0, 0, toile.width, toile.height);
     grains = grains.filter((g) => (g.vie -= dt) > 0 && g.y < H + 40);
     for (const g of grains) {
       g.vy += H * 0.95 * dt; const fr = Math.exp(-1.7 * dt); g.vx *= fr; g.vy *= fr; g.x += (g.vx + Math.sin(g.b + g.vie * 4) * 40) * dt; g.y += g.vy * dt; g.r += g.vr * dt;

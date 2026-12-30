@@ -133,7 +133,7 @@ function salon(change) {
   if (change || ecran !== 'salon') {
     ecran = 'salon'; fondMusical(1); const lien = lienJoueur(e.code), local = /^(localhost|127\.|\[::1\])/.test(location.hostname) && !LOCAL;
     scene.replaceChildren(h('div.salon-titre', {}, NOM_DU_JEU),
-      h('section.volet.g.feuille.scotch', {}, h('h2', {}, tr('Scanne pour jouer')), qr(lien), h('div', {}, h('div', {}, tr('ou tape ce code')), h('div.code', {}, e.code)), h('div.adresse', {}, tr('sur {adresse}', { adresse: lien.replace(/^https?:\/\//, '').replace(/[?#].*/, '') })),
+      h('section.volet.g.feuille.scotch', {}, h('h2', {}, tr('Scanne pour jouer')), qr(lien), h('div', {}, h('div', {}, tr('ou tape ce code')), h('div.code', {}, e.code)), h('div.adresse', {}, tr('sur {adresse}', { adresse: lien.replace(/^https?:\/\//, '').replace(/[?#].*/, '') }).split(/(?<=\/)/).flatMap((x) => [x, h('wbr')])),
         local ? h('div.alerte', {}, tr('Tu es sur l’adresse locale de cet ordinateur : les GSM ne la trouveront pas. Ouvre le jeu depuis sa page GitHub.')) : h('small.voyant', {}, voyant())),
       h('section.volet.d.feuille.scotch', {}, h('h2', {}, tr('La partie')), h('div.reglages'), h('div.avis-ligne'), bouton(tr('Lancer la partie'), demarrer, { classe: 'gomme grand principal', son: 'bouton' })));
     $('.reglages').append(...reglagesPartie());

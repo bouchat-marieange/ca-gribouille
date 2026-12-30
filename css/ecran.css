@@ -31,7 +31,7 @@ dialog .confettis { z-index: 0; }
 .qr { background: #fff; width: min(17vw, 40vh); aspect-ratio: 1; } .qr svg { width: 100%; height: 100%; display: block; }
 .code { font: 400 3.6rem/1 var(--titre); letter-spacing: .1em; margin-right: -.1em; color: var(--bleu); }
 .adresse { font-size: .95rem; overflow-wrap: anywhere; line-height: 1.3; }
-.reglages { flex: 1; min-height: 0; overflow: auto; display: grid; align-content: start; gap: 1rem; margin: 1rem -.5rem 1rem 0; padding: .1rem .5rem .4rem 0; font-size: .98rem; scrollbar-width: thin; }
+.reglages { flex: 1; min-height: 0; overflow: hidden auto; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 1rem; margin: 1rem -.5rem 1rem 0; padding: .1rem .5rem .4rem 0; font-size: .98rem; scrollbar-width: thin; }
 .reglages .choix button { padding: .42em .2em; font-size: .95rem; }
 .avis-ligne { font-size: .92rem; line-height: 1.3; min-height: 2.5em; text-align: center; display: grid; place-items: center; }
 .salon-titre { position: absolute; top: 1.3rem; left: 1.8rem; font: 400 2.2rem var(--titre); color: #fff; text-shadow: .05em .07em 0 var(--mine); }

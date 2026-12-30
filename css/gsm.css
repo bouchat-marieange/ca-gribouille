@@ -18,7 +18,7 @@ input { user-select: text; -webkit-user-select: text; }
 @keyframes respire { 50% { transform: scale(1.04, .955); } }
 .carton.moi { background: var(--c); color: var(--e); }
 .btn.large { width: 100%; font-size: 1.5rem; padding: .75em 1em .85em; }
-.titre-gsm { color: #fff; font-size: 3.1rem; text-align: center; rotate: -3deg; text-shadow: .05em .07em 0 var(--mine); }
+.titre-gsm { color: #fff; font-size: 5rem; text-align: center; rotate: -3deg; text-shadow: .05em .07em 0 var(--mine); }
 .code-saisie { font: 400 2.7rem/1 var(--titre); letter-spacing: .12em; text-align: center; text-transform: uppercase; width: 100%; border: .16em solid var(--mine); border-width: 3px; border-radius: .25em; padding: .25em .1em .3em; background: #fff; color: var(--bleu); }
 .erreur { color: #B00C1B; font-weight: 700; } .erreur:empty { display: none; }
 

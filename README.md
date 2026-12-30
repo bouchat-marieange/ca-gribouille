@@ -1,4 +1,4 @@
-# Ça gribouille !
+# Krobar
 
 Un jeu de dessin en équipe, de 2 à 12 joueurs. Le plateau s'affiche sur un grand écran (ordinateur, télé, projecteur) et chacun joue avec son GSM : personnage 3D, cartes secrètes, dessin au doigt ou au stylet. Il se joue en français, anglais, néerlandais, allemand ou espagnol.
 
@@ -8,10 +8,10 @@ Le jeu est un site statique : pas d'installation, pas de serveur, pas de droits 
 
 Tout se fait dans le navigateur, sans rien installer.
 
-1. Crée un compte sur [github.com](https://github.com), puis un nouveau dépôt **public** (bouton « New repository »), par exemple `ca-gribouille`.
+1. Crée un compte sur [github.com](https://github.com), puis un nouveau dépôt **public** (bouton « New repository »), par exemple `krobar`.
 2. Dans le dépôt vide, clique sur « uploading an existing file » et glisse **le contenu** de ce dossier : `index.html`, `joueur.html`, `labo.html`, `icone.svg` et les dossiers `css` et `js`. Valide avec « Commit changes ».
 3. Va dans **Settings**, puis **Pages**. Dans « Branch », choisis `main` et `/ (root)`, puis « Save ».
-4. Après une ou deux minutes, le jeu est disponible à l'adresse `https://ton-nom.github.io/ca-gribouille/`.
+4. Après une ou deux minutes, le jeu est disponible à l'adresse `https://ton-nom.github.io/krobar/`.
 
 Ouvrir `index.html` d'un double-clic ne marche pas : les navigateurs bloquent ce type de page. Il faut passer par l'adresse en ligne.
 

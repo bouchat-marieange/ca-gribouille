@@ -1,7 +1,6 @@
 // Réglages, équipes, plateau, cartes Folie et défis.
 
-export const LOGO = ['Ça', 'gribouille !']; // le titre, sur deux lignes
-export const NOM_DU_JEU = LOGO.join(' ');
+export const NOM_DU_JEU = 'Krobar';
 export const MAX_JOUEURS = 12;
 
 export const EQUIPES = [

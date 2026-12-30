@@ -1,6 +1,6 @@
 // Le grand écran : il tient la partie, l'affiche et répond aux GSM.
 import { Partie, nettoieNom } from './partie.js';
-import { EQUIPES, NIVEAUX, PARCOURS, FOLIES, DEFIS, REACTIONS, MAX_JOUEURS, BONUS_FOLIE, PRIX, LOGO, NOM_DU_JEU } from './config.js';
+import { EQUIPES, NIVEAUX, PARCOURS, FOLIES, DEFIS, REACTIONS, MAX_JOUEURS, BONUS_FOLIE, PRIX, NOM_DU_JEU } from './config.js';
 import { THEMES, themeDe, langue, tr, trn, txt, enPhrase, liste, nomEquipe, nomCourt } from './langue.js';
 import { Central, LOCAL } from './reseau.js';
 import { Croquis, Toile, vignette } from './croquis.js';
@@ -37,9 +37,9 @@ function dire(texte, { muet = false } = {}) {
 // ---------- écran titre ----------
 function titre() {
   ecran = 'titre'; vue = null; monde.salonVu = false; if (!$('.titre')) monde.accueil(); fondMusical(1);
-  const s = lire(), frais = s && Date.now() - s.date < 12 * 3600e3 && s.etat.phase !== 'podium' && s.etat.ordre.length;
+  const s = lire(), frais = s && Date.now() - s.date < 12 * 3600e3 && s.etat.phase !== 'podium' && s.etat.ordre.length > 0;
   scene.replaceChildren(h('section.titre', {},
-    h('h1', {}, LOGO.map((l) => h('span', {}, l))),
+    h('h1', {}, NOM_DU_JEU),
     h('div', { html: '<svg class="gribouillis" viewBox="0 0 420 46" aria-hidden="true"><path pathLength="1" d="M6 30C40 4 52 6 48 24s22 14 40-6 34-6 26 8 24 8 44-8 32 2 28 12 30 0 52-14 30 0 26 10 36 2 58-10 38-6 82-10"/></svg>' }),
     h('p', {}, tr('Dessine avec le doigt, fais deviner ton équipe et file jusqu’au trophée. De 2 à 12 joueurs, un GSM chacun.')),
     h('div.rang', {}, bouton(tr('Créer une partie'), () => { nouvelle(); balayer('#FF7DA8', () => maj()); }, { classe: 'gomme grand principal', son: 'bouton' }), bouton(tr('Comment on joue'), () => tuto(), { icone: 'aide', classe: 'grand' })),
